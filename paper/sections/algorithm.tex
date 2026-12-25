@@ -1,0 +1,348 @@
+\section{The deterministic algorithm}\label{sec:algorithm}
+
+We now assemble the complete deterministic dynamic program and prove
+\cref{thm:unified}. Whereas \cref{sec:comparison} used optimal extensions and
+weighted sampling purely as an existential witness, the algorithm below relies
+solely on the one-bag catalogues of \cref{sec:catalogue} and evaluates every
+candidate subset directly on the edges of $G$.
+
+\subsection{State and transition}
+
+Fix a segment entry cluster $K_0$, its internal domain $I=I(K_0)$, and a static
+exterior $E_0$ consisting of the frozen set $F$ together with some subset of
+the free vertices of $L(\bd K_0)$. Define the static weight
+$w(x)=d_{E_0}(x)$ for every $x\in I$. At any descendant cluster $K\subseteq K_0$
+within this segment, form the boundary blocks $L_v\cap I$ for $v\in\bd K$ in a
+fixed canonical order of the tree nodes, and remove from the second block any
+vertex already present in the first so that the blocks are disjoint. We retain
+these blocks in full even if some vertices in them have no neighbour in $I(K)$,
+and their union is disjoint from $I(K)$. Applying \cref{lem:catalogue}
+separately to each block (with its original maximal clique and the shared
+weight vector $w$) produces a catalogue of masks per block. A dynamic-program
+state is keyed by $(K,b,H)$, where $H$ is the union of a tuple of masks (one
+per block); at the entry cluster $K_0$, both blocks are empty and
+$H=\varnothing$. For any returned internal subset $S\subseteq I(K)$, we store
+its exact score relative to $E_0\cup H$:
+\begin{equation}\label{eq:state}
+  \Psi_H(S)=e(S)+\sum_{x\in S}w(x)+e(S,H)=\Phi(S;E_0\cup H).
+\end{equation}
+Every finite table entry stores an actual witnessing subset $S\subseteq I(K)$
+of exact cardinality $b$. No witness is ever required to be consistent with
+the guesses made about vertices outside $I(K)$.
+
+To compute a transition at a permitted pivot $v\in K$, partition the children
+$K_i$ of $K-v$ into classes according to their boundary node sets $\bd K_i$.
+Because every child inherits the new boundary node $v$ and at most one of the
+at most two old boundary nodes $z\in\bd K$, there are at most three nonempty
+child classes: $\{v\}$ and $\{v,z\}$ for each $z\in\bd K$. For each nonempty
+class, the algorithm guesses a single tuple of masks from the corresponding
+block catalogues of the \emph{parent segment}; all children in that class share
+that tuple across all child budgets. Even when a pivot splits a cluster into
+many children, sharing one mask tuple per boundary class avoids an exponential
+blowup in the number of children and caps each transition at guessing at most
+six masks. Write $H_i$ for the union of the guessed
+masks assigned to child $K_i$. Depending on the proposed child budget $b_i$
+(and hence mass $B_i$), each child continues in one of two ways:
+\begin{itemize}
+\item If $K_i$ remains inside the current segment (medium or small) for budget
+$b_i$, query $(K_i,b_i,H_i)$ via a memoized recursive call to \algname{Solve}
+in the current segment's table using the same static data $(I,w)$.
+\item If $K_i$ transitions from medium to small, start a fresh small segment
+table for $K_i$ with empty incoming masks and new static exterior
+\begin{equation}\label{eq:restart}
+  E_i=F\cup\big((E_0\setminus F)\cap L(\bd K_i)\big)\cup H_i .
+\end{equation}
+The three sets in \eqref{eq:restart} are pairwise disjoint because
+$H_i\subseteq I$ is disjoint from $E_0$. Moreover, every vertex of
+$E_0\setminus F$ adjacent to an internal vertex of $K_i$ must appear in
+$L(\bd K_i)$, so \eqref{eq:restart} induces the exact same exterior degrees on
+$I(K_i)$ as $E_0\cup H_i$. Thus, in either continuation, child $K_i$ is scored
+against $E_0\cup H_i$.
+\end{itemize}
+Notice that a child remaining in the same segment may immediately hit an empty,
+full, or light terminal, and the transition never needs to enumerate a
+prescribed vector of child budgets explicitly.
+
+\begin{program}{Segment table for a fixed entry and static exterior}
+\Function{Solve}{$K,b,H$}
+  \State Reject out-of-range budgets. Return a saved answer for this key if present.
+  \State For an empty or full budget return the unique set with score \eqref{eq:state}.
+  \If{$B\le M/U$}
+    \State Take the first $b$ internal vertices by $w(x)+d_H(x)$ and return their full score and set.
+  \EndIf
+  \State Initialize the best value to $-\infty$.
+  \For{each permitted pivot $v$ and each $0\le t\le\min\{b,\lvert Q\rvert\}$}
+    \For{each tuple of catalogue masks, one tuple of blocks per child class}
+      \For{each child $K_i$ and each feasible budget $b_i$ obeying balance}
+        \State Query $(K_i,b_i,H_i)$ by memoized recursion (same segment) or a new small table via \eqref{eq:restart}.
+      \EndFor
+      \State Convolve the child curves to total $b-t$. Skip an infeasible total.
+      \State Recover the union $R'$ of the winning child sets.
+      \State Let $A'$ be the first $t$ members of $Q$ by $w(x)+d_H(x)+d_{R'}(x)$.
+      \State Submit $A'\cup R'$ with recomputed score $\Psi_H(A'\cup R')$.
+    \EndFor
+  \EndFor
+  \State Save and return a maximum-score candidate and its set, or failure if none exists.
+\EndFunction
+\end{program}
+
+Base-case returns may also be cached. When $K=\{v\}$ is a singleton cluster
+(so $K-v$ has zero children and zero nonempty child classes), the mask-tuple
+loop on line~9 executes once with the empty tuple, and a convolution over zero
+children has value zero at budget zero and $-\infty$ elsewhere. A pivot $v$ is permitted
+when it satisfies the path condition of \cref{lem:balance}, and the individual
+child mass bounds are enforced while building the child curves. Every step uses
+only the input graph and previously computed table entries. In particular, the
+pivot subset $A'$ is ranked \emph{after} the convolution using the actual
+winning child sets $R'$, regardless of which masks were guessed for the
+children, and the submitted score $\Psi_H(A'\cup R')$ is recomputed directly
+from \eqref{eq:state} rather than trusting the child scores as a certificate.
+
+\subsection{Why the tables recover the comparison value}\label{sec:transfer}
+
+Fix a path in a comparison tree of a segment. Its \emph{exact incoming mask}
+$H^*$ is the union of the earlier replacement subsets restricted to the current
+cluster's blocks. Because any earlier selected free vertex inside $I$ that has
+a neighbour in $I(K)$ must occur on $\bd K$, restricting to the blocks
+preserves its full edge contribution. Call a tuple of incoming masks
+\emph{close} to the comparison history if, in \emph{each} block, its symmetric
+difference from the target mask \eqref{eq:target} has size at most $\eta$.
+Since each vertex of $S\subseteq I(K)$ can gain or lose at most one edge per
+changed coordinate across the at most two blocks, every close tuple satisfies
+the Lipschitz bound
+\begin{equation}\label{eq:lipschitz}
+  \lvert\Psi_H(S)-\Psi_{H^*}(S)\rvert\le 2\eta\lvert S\rvert .
+\end{equation}
+
+Consider first a fixed small comparison tree starting from any allowed static
+exterior $E_0$. Assign each node $K$ of this tree its comparison value $V_K$
+recursively via \eqref{eq:score}, using its actual replacement subset and the
+comparison values of its children, except that at every light terminal we use
+the exterior-only score of \eqref{eq:terminal}. Let $L_K$ be the sum of
+$6\eta b_J$ over all comparison nodes $J$ at or below $K$ in this segment,
+where $b_J$ denotes the reference budget of $J$.
+
+\begin{lemma}[Transfer]\label[lemma]{lem:transfer}
+At every node $K$ of a small comparison tree and for \emph{every} close mask
+tuple in its block catalogues, the value returned by \algname{Solve} is at
+least $V_K-L_K$; no consistency with a parent's guesses is required. The same
+bound holds at every node $K$ of a medium comparison tree if we credit each
+first small entry with the full score of its retained feasible set and add to
+$L_K$, for every such small entry of mass $B_0$ below $K$, an allowance of
+\begin{equation}\label{eq:allowance}
+  2^{12}B_0M/U+6\eta B_0(2\log U+4).
+\end{equation}
+\end{lemma}
+\begin{proof}
+We prove the small-segment statement first by induction on cluster size
+$\lvert K\rvert$. At an exact (empty or full) terminal, the unique internal
+subset is returned, so \eqref{eq:lipschitz} gives error at most
+$2\eta b\le 6\eta b$. At a light terminal, \algname{Solve} selects the $b$
+vertices maximizing the exterior score under $H$, which by \eqref{eq:lipschitz}
+is within $2\eta b$ of the exterior-only score of the comparison choice under
+$H^*$. Because \algname{Solve} then adds the nonnegative number of internal
+edges induced by its chosen set, the returned value is at least $V_K-2\eta b$.
+(Comparing the two full scores directly would be unjustified here, since a tie
+could flip all of the internal edges.)
+
+Now consider an internal comparison node $K$ with reference pivot $v$, count
+$t$, and replacement $A^*$. Every child $K_i$ in the same boundary class shares
+the same blocks and the exact same comparison history up to and including
+$A^*$. By \cref{lem:catalogue}, there is therefore a single tuple of masks per
+child class that is simultaneously close for every child in that class,
+regardless of their differing budgets. Writing $H_i^*$ for the exact target
+mask on the blocks of child $K_i$, we have for \emph{every} internal subset
+$S_i\subseteq I(K_i)$ the identity
+\[
+  \Phi(S_i;E_0\cup H^*\cup A^*)=\Phi(S_i;E_0\cup H_i^*),
+\]
+because any free exterior vertex visible inside $I(K_i)$ either lies in the
+pivot $A^*$ or was already visible across the parent's boundary $\bd K$; the
+equality drops only vertices with no neighbours in $I(K_i)$.
+
+By the inductive hypothesis applied directly to each child $K_i$ at its
+reference budget $b_i$ under the close mask $H_i$, \algname{Solve} returns a
+value of at least $V_i-L_{K_i}$. When \algname{Solve} tries this pivot $v$,
+count $t$, and close class tuples, the max-plus convolution at total budget
+$b-t$ therefore achieves at least $\sum_i(V_i-L_{K_i})$. Let
+$S'_i\subseteq I(K_i)$ be the winning child sets returned by the convolution,
+with cardinalities $b'_i$ summing to $b-t$ (which may differ from the reference
+budgets $b_i$). Transferring their scores back from the guessed exteriors $H_i$
+to the true targets $H_i^*$ loses at most $2\eta\sum_i b'_i$ by
+\eqref{eq:lipschitz}. Pairing their union $R'=\bigcup_i S'_i$ with the
+reference pivot set $A^*$ yields, via \eqref{eq:score} and the identity above,
+a valid score under the reference parent exterior $E_0\cup H^*$; transferring
+this combined set of size $b$ from $H^*$ to the actual parent tuple $H$ loses
+at most $2\eta b$ by \eqref{eq:lipschitz}. Finally, because $C(t)$ is fixed,
+selecting the $t$ vertices $A'\subseteq Q$ of largest degree into
+$E_0\cup H\cup R'$ can only improve upon $A^*$. Together, these two
+mask-transfer charges total
+\[
+  2\eta\sum_i b'_i+2\eta b=2\eta(b-t)+2\eta b\le 4\eta b\le 6\eta b,
+\]
+completing the small-segment induction (the extra $2\eta b$ headroom keeps
+$L_K$ uniform with the medium induction below). Notice that only the
+\emph{reference} budgets $b_i$ enter the inductive allowances on the subtrees.
+
+At any entry to a small segment, the incoming masks within the new segment are
+empty. Combining the small-segment bound just proved with \cref{lem:small} and
+the segment depth bound $2\log U+4$ shows that, for \emph{any} allowed static
+exterior, the fresh small table returns a set whose score is within
+\eqref{eq:allowance} of the best conditional score for that exterior. We now
+induct on $\lvert K\rvert$ through the medium comparison tree. At an empty or
+full terminal, \eqref{eq:lipschitz} again gives error at most
+$2\eta b\le 6\eta b$ (light terminals cannot arise in the medium range since
+$B>M>M/U$). At an internal medium node $K$ with reference pivot $v$, count $t$,
+and replacement $A^*$, choose close class tuples $H_i$ as above. For each
+reference child $K_i$ remaining inside the medium tree, the inductive
+hypothesis directly guarantees a return value of at least $V_i-L_{K_i}$. When a
+reference child $K_i$ instead enters a small segment, let
+$S_i^*\subseteq I(K_i)$ be its retained feasible $b_i$-set, so that
+$V_i=\Psi_{H_i^*}(S_i^*)$. Under the guessed static exterior \eqref{eq:restart},
+which induces the same exterior degrees on $I(K_i)$ as $E_0\cup H_i$, the set
+$S_i^*$ remains feasible, so the best conditional score under \eqref{eq:restart}
+is at least $\Psi_{H_i}(S_i^*)\ge V_i-2\eta b_i$ by
+\eqref{eq:lipschitz}; applying \eqref{eq:allowance} to the fresh small-table
+call therefore gives a lower bound of $V_i-2\eta b_i$ minus
+\eqref{eq:allowance}. Summing over all children at their reference budgets
+$b_i$ incurs an initial transfer charge of at most $2\eta\sum_i b_i$ across the
+first small entries. Applying the same convolution at total $b-t$, shifting the
+winning sets $S'_i$ back from $H_i$ to $H_i^*$ via \eqref{eq:lipschitz} (at
+cost $2\eta\sum_i b'_i$, noting that \eqref{eq:restart} scores every child
+against $E_0\cup H_i$ even if the winning convolution alters which children
+cross the mass threshold into the small range), shifting $A^*\cup R'$ from
+$H^*$ to $H$ via \eqref{eq:lipschitz} (at cost $2\eta b$), and maximizing over
+$t$-subsets of $Q$ yields a total transfer charge at $K$ of at most
+\[
+  2\eta\sum_i b_i+2\eta\sum_i b'_i+2\eta b
+  =4\eta(b-t)+2\eta b\le 6\eta b,
+\]
+completing the medium induction.
+\end{proof}
+
+\subsection{Combining the ranges and returning exactly \texorpdfstring{$k$}{k} vertices}
+
+Above the medium range, the \emph{high table} is considerably simpler because
+every ancestor pivot of a high node selected its entire eligible set $Q$.
+Memoize the high table by the state key $(K,b)$, with completely determined
+exterior $F\cup L(\bd K)$. Whenever $B\le UM$, the high table invokes the
+appropriate medium or small segment solver with this static exterior. At an
+empty ($b=0$) or full ($b=\lvert I(K)\rvert$) budget, return the unique
+feasible set with zero excess. Otherwise, for nontrivial budgets
+($0<b<\lvert I(K)\rvert$), it tries every permitted pivot $v$ and nominal count
+$0\le t\le\min\{b,\lvert Q\rvert\}$, selects \emph{all} of $Q$, enforces the
+child mass bounds of \cref{sec:decomposition} on each proposed child budget
+before convolution, and convolves the child scores at nominal total $b-t$.
+Because each child's entire free boundary is selected, \eqref{eq:score} gives
+the exact combined score without any mask transfer. Each entry stores a
+highest-scoring witness, allowing its actual cardinality to exceed the nominal
+budget $b$, while all convolution indices remain nominal.
+
+\begin{program}{Outer algorithm}
+\State Apply the elementary cases and capped precision test of \cref{sec:decomposition}.
+\For{$g=1,\ldots,C(k)$}
+  \State Form $M,F$ by \eqref{eq:freeze}. Skip $\lvert F\rvert>k$.
+  \If{$M=1$}
+    \State Submit $F$ padded to $k$ vertices and continue.
+  \EndIf
+  \State Place the tokens. Invoke the high table at $(T,k-\lvert F\rvert)$, switching ranges as needed.
+  \State If successful, add $F$ to the internal witness and check distinctness and size at least $k$.
+  \State Trim a valid witness to $k$ by repeated deletion of a current minimum-degree vertex.
+  \State Submit the resulting original vertices, rescoring in $G$.
+\EndFor
+\State Return a highest-scoring submitted $k$-set.
+\end{program}
+
+\begin{proof}[Proof of \cref{thm:unified}]
+Consider the branch with the correct guess $g=\opt$. Follow the high-node
+allocation of \cref{sec:high}, attach the medium comparison tree of
+\cref{lem:medium}, and apply \cref{lem:transfer} at every segment entry. Across
+all branches, the first small entries form an antichain of total mass at most
+$k$, and at each depth of each range the nominal budgets sum to at most $k$.
+Because each segment has at most $2\log U+4$ levels, the combined mask-transfer
+charges across both the medium and small ranges are bounded by
+\[
+  12\eta k(2\log U+4)\le\Lambda,
+\]
+since $\eta=M/U^3$ and $12(2\log U+4)\le U^2$ for every $U\ge 64$ (and we have
+$U\ge 2^{31}$). Likewise, the small comparison losses $2^{12}B_0M/U$ sum to at
+most $2^{12}\Lambda$. Because the high table maximizes over all valid
+high-level decompositions (including the reference one), adding $e(F)$ to the
+root high-table witness yields an expanded set of at least
+\[
+  \opt-(2^{23}+2^{12}+1)\Lambda
+\]
+edges. Whatever allocations won inside the high table, its actual excess $h$
+still satisfies $h\le 4k/U$ by \cref{lem:excess}, and high ancestors evaluate
+the actual induced score of their witnesses without requiring the excess to
+match that of the comparison tree.
+
+Once all subproblems have been combined and $F$ has been added back, the
+conditional constraints on frozen vertices are no longer needed, and we trim
+the expanded $(k+h)$-set back to $k$ vertices by repeatedly deleting a vertex
+of minimum current degree. At current size $m>k$, deleting a minimum-degree
+vertex removes at most a $2/m$ fraction of the current edges, retaining at
+least a fraction $1-2/m$. Multiplying from $m=k+h$ down to $m=k+1$ gives a
+retention factor of
+\[
+  \frac{C(k)}{C(k+h)}\ge 1-\frac{2h}{k}\ge 1-\frac{8}{U},
+\]
+which also follows from a union bound over the two endpoints of each edge in a
+uniform random $k$-subset. Combining this factor with $kM\le 8\opt$
+(\cref{lem:freeze}) shows that the total relative loss compared to $\opt$ is at
+most
+\[
+  \frac{8(2^{23}+2^{12}+1)+8}{U}<\frac{1}{u},
+\]
+since $U\ge 2^{30}u$. Every wrong guess $g$ either fails or submits a valid
+$k$-subset of $V$: every finite table entry joins disjoint child interiors to a
+disjoint pivot subset, so storing vertex lists (or maximizing splits and
+selected vertex identifiers) recovers a valid subset of distinct vertices.
+Comparing all submitted $k$-sets by their true induced edge counts in $G$
+therefore establishes \eqref{eq:guarantee}.
+
+It remains to bound the running time and space. Every cluster $K$ with
+$\lvert\bd K\rvert\le 2$ is uniquely specified by its at most two outside
+boundary nodes together with one node of $K$ identifying the connected
+component left after deleting $\bd K$; this gives at most $(n+1)^3$ possible
+clusters. The budgets, pivots, nominal counts, outer guesses $g$, and all memoized
+high-table keys contribute only polynomial factors, and every segment entry
+reached directly from the high range has a uniquely determined static exterior
+$F\cup L(\bd K)$. For a fixed segment entry and static data, write
+$N=\termcount$ for the uniform upper bound on the number of padded description
+strings of length \eqref{eq:desclength} (including strings rejected during
+decoding, and hence also bounding the deduplicated catalogue size in
+\cref{lem:catalogue}). Each state uses at most two masks, giving at most
+$(n+2)^{O(1)}N^2$ states per segment, and each transition guesses at most six
+additional masks (up to two per each of at most three child classes), giving at
+most $(n+2)^{O(1)}N^6$ attempts per state. We generate the block catalogue once
+per block for the given entry in $N(n+2)^{O(1)}$ bit time, independently of the
+recursion path. Recursive queries inside the same segment move to
+strictly smaller clusters and are memoized by state, with a polynomial number
+of budgets and binary convolutions per guessed tuple; even linear scans of the
+memoization tables cost only a fixed polynomial in $N$ and $n+2$. A complete
+small-segment solver therefore runs in $N^{O(1)}(n+2)^{O(1)}$ time. Each
+transition and budget of a medium-segment solver may invoke a fresh small
+solver, while a small solver never launches another segment. Unlike a naive
+recursion that would multiply $N$ across all $O(\log U)$ depths to produce
+$N^{O(\log U)}$, memoization within each segment confines the dependence on $N$
+to at most two nested factors of the form $N^{O(1)}(n+2)^{O(1)}$, with no
+repeated multiplication of the catalogue size along a segment.
+
+Finally, we check bit complexity. Every stored table score is an integer of
+$O(\log(n+2))$ bits paired with a failure flag. During catalogue decoding, the
+dyadic mass exponents and depths in \eqref{eq:delta}--\eqref{eq:zeta} yield
+rational weights whose denominators are products of powers of two with
+exponents $O(\log U)$, a sum of two such scaled numbers, and an integer at most
+$2\log U+4$. Because $U<n$, even clearing all denominators across an entire
+description produces integers of polynomial bit length, so sorting can be
+carried out with exact cross-products. Enumeration counters, bit-vector
+masks, witness lists, and validity checks all fit within the same polynomial
+bit overhead per attempt, and the entire construction is independent of any
+supplied VC dimension or tree model. Combining the precision-processing cost (whose explicit schoolbook
+multiplications use $O(B_\eps+\log(n+2))$ bits of temporary auxiliary space
+before the graph computation begins) and the exhaustive fallback of
+\cref{sec:decomposition} with the dynamic program establishes
+\eqref{eq:uniform}, together with the stated working-space bound for the graph
+computation.
+\end{proof}

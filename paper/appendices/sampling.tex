@@ -1,0 +1,306 @@
+\section{Proof of the local ranking lemma}\label[appendix]{app:sampling}
+\markboth{A\quad Local ranking}{}
+
+We now prove \cref{lem:sample}. Fix the reference optimum $A\dot\cup R$
+selected in \cref{sec:comparison} at a nonterminal node of mass $B$. When
+$t=0$ or $t=\lvert Q\rvert$, the choice inside $Q$ is unique and the empty
+sample list satisfies the lemma trivially; assume therefore that
+$0<t<\lvert Q\rvert$. Define the threshold score $\tau$ of the best omitted
+pivot vertex and the surplus $\Delta_x$ of each pivot vertex $x\in Q$ above
+that threshold by
+\[
+  \tau=\max_{x\in Q\setminus A} F_x,\qquad
+  \Delta_x=(F_x-\tau)_+,\qquad z_+=\max(z,0).
+\]
+In particular, every unselected vertex $x\in Q\setminus A$ has $\Delta_x=0$,
+and any selected vertex tied at $\tau$ also has $\Delta_x=0$. Throughout this
+appendix we refer to vertices of $Q$ as \emph{rows}, since we are estimating
+the degree vector $(d_R(x))_{x\in Q}$ indexed by them.
+
+The proof proceeds in three stages. First (Subsection~A.1),
+we embed all relevant vertices of $E\cup R$ as marks in a rooted forest
+hanging from the pivot, route all boundary exterior vertices without tokens
+onto at most two anchor chains, and use the strict single-vertex exchanges
+guaranteed by maximizing $t$ in \cref{sec:comparison} to bound the branching
+and weighted height of the remaining active forest. Second (Subsections~A.2
+and~A.3), we partition each active chain at square-spaced cut points so that
+any row's hit prefix crosses at most one piece, giving a variance bound
+$V_x=6+\Delta_x/\delta$ that scales linearly with the normalized gap
+$z=\Delta_x/\delta$. Third (Subsection~A.4), we pass to a one-sided
+\emph{fourth-moment} bound on $(X_x-z/2)_+$: because the variance grows
+linearly in $z$, a second-moment estimate cannot cancel $z$, whereas the fourth
+moment $\E[X_x^4]\le 9V_x+3V_x^2$ divided by $16(z/2)^2$ cancels $z^2$
+uniformly across all $z>6$ without invoking exponential tail bounds.
+
+\subsection{From strict exchanges to short chains}
+
+Root the cluster $K$ at its pivot node $v$. Retain every exterior vertex of $E$
+whose occurrence subtree meets $K$ (including any frozen vertex that has no
+free neighbour in $K$), since discarding exterior vertices disjoint from $K$
+leaves every score involving an internal vertex unchanged. For each remaining
+vertex of $E\cup R$, place a \emph{mark} in the unique bag of $K$ nearest to
+the pivot $v$ in which that vertex occurs (uniqueness follows from
+connectedness of occurrence subtrees). Whenever several marks fall in the same
+bag, order them by increasing input number and link them into a directed
+series, attaching all descending branches of the cluster below the last mark in
+that bag. Contracting unmarked bags produces a rooted forest of marks enjoying
+two structural properties:
+\begin{enumerate}
+\item \emph{Adjacent marked vertices have comparable marks.} Indeed, if two
+marked vertices are adjacent and both subtrees meet $K$, then their subtrees
+must already intersect inside $K$ (an intersection outside $K$ would force both
+subtrees to pass through the same attachment node of $K$). Because both marks
+lie on the unique path from the pivot $v$ to that common bag in $K$, one mark
+must be an ancestor of the other.
+\item \emph{Each row hits an ancestor-closed set of marks.} A row $x\in Q$ is
+adjacent to a marked vertex (we say $x$ \emph{hits} its mark) if and only if
+$x$ occurs in the marked bag, because $T_x$ contains the pivot $v$ and hence
+the path from $v$ to any bag shared with the marked vertex must pass through
+its mark. Consequently, the set of marks hit by $x$ is closed under taking
+mark ancestors, including earlier marks inside the same bag.
+\end{enumerate}
+
+For any mark $z$, let $p_z$ be the number of its strict mark ancestors, let
+$h_z$ be the number of its mark descendants (including $z$ itself), and define
+the remaining threshold height $r_z=\tau-p_z$. If $z\in R$, consider replacing
+$z$ by an unselected row $x^*\in Q\setminus A$ attaining $F_{x^*}=\tau$. By
+Property~1, $z$ has at most $t$ neighbours in $A$ and at most $p_z+h_z-1$
+other marked neighbours (its strict ancestors and strict descendants), so
+deleting $z$ removes at most $t+p_z+h_z-1$ edges. Conversely, inserting $x^*$
+adds $t$ edges to $A$ and at least $\tau-1$ edges to $(E\cup R)\setminus\{z\}$
+(subtracting one in case $x^*$ was adjacent to $z$). Because we maximized $t$
+among all balance-obeying optima in \cref{sec:comparison}, this swap strictly
+worsens the score:
+\begin{equation}\label{eq:permission}
+  t+\tau-1<t+p_z+h_z-1,\qquad\text{and hence}\qquad r_z<h_z .
+\end{equation}
+Note that this exchange removes only a vertex of $R$; exterior vertices
+(including all frozen vertices) are never removed. Moreover, if a row $x\in Q$
+hits a mark $z$, then by Property~2 it hits all $p_z$ strict ancestors of $z$,
+so the number of marks hit by $x$ outside the strict ancestors of $z$ satisfies
+\begin{equation}\label{eq:hitleft}
+  F_x-p_z\le \tau+\Delta_x-p_z=r_z+\Delta_x .
+\end{equation}
+
+Next, take the tree paths inside $K$ from the pivot $v$ to the attachment nodes
+of the at most two boundary bags of $K$, and call all marks lying on their
+union \emph{anchors}. This anchor region is ancestor-closed, and removing the
+common initial segment of the second path decomposes the anchors into at most
+two disjoint chains. Every exterior vertex appearing on a boundary bag and
+inside $K$ occurs at the corresponding attachment node, so its mark is an
+anchor. Any exterior mark lying outside the anchor region must therefore belong
+to a frozen vertex whose entire occurrence subtree lies inside $K$, and thus
+accounts for one frozen token in $K$. Because nonanchor vertices belong either
+to $R$ or to these internal frozen tokens, there are at most
+$\lvert R\rvert+f(K)\le B$ nonanchor marks in total, including all of their
+descendants.
+
+Define the \emph{active forest} $\mathcal P$ to consist of all nonanchor marks
+$z\in R$ with $r_z>\delta$, together with all of their nonanchor ancestors.
+Every mark $z\in\mathcal P$ satisfies $h_z>r_z>\delta$: this holds at the
+generating marks $z\in R$ by \eqref{eq:permission}, and propagates upward
+because stepping from a child to its parent increases $r_z$ by exactly one and
+increases $h_z$ by at least one. In particular, the inequality holds at frozen
+ancestors in $\mathcal P$ without ever performing an exchange on a frozen
+vertex. Every leaf of $\mathcal P$ is a generating mark, and the full
+descendant sets of distinct leaves are disjoint subsets of the at most $B$
+nonanchor marks; since each leaf has $h_z>\delta$, the number $\ell$ of leaves
+of $\mathcal P$ satisfies $\ell\le B/\delta$.
+
+Decompose $\mathcal P$ into chains by deleting every downward edge leaving a
+branching vertex (one with outdegree $b_z\ge 2$ in $\mathcal P$). If
+$\mathcal P$ has $q_0$ roots, counting edges gives
+$\sum_{b_z\ge 2}(b_z-1)=\ell-q_0$, so the total number of resulting chains is
+$q_0+\sum_{b_z\ge 2}b_z\le q_0+2(\ell-q_0)\le 2\ell$. For each chain $C$, let
+$H_C$ be the value of $r_z$ at the head (topmost mark) of $C$, and let $L_C$
+be the number of marks of $R$ lying in $C$. Since $r_z$ decreases by one along
+each step down $C$ and ends at a positive integer (as $r_z>\delta>0$ at every
+active mark), we have $L_C\le H_C$ even when $\delta<1$. Summing the edge
+identity $r_{\mathrm{child}}=r_{\mathrm{parent}}-1$ over all edges of
+$\mathcal P$ yields
+\[
+  \sum_{b_z\ge 2}(b_z-1)r_z
+  =\sum_{\mathrm{leaves}} r_z-\sum_{\mathrm{roots}} r_z+\sum_z b_z .
+\]
+On the right-hand side, $\sum_{\mathrm{leaves}}r_z\le\sum_{\mathrm{leaves}}h_z\le B$
+by disjointness of leaf descendant sets, and $\sum_z b_z$ is the number of
+edges in $\mathcal P$, which is at most the number of nonanchor marks $B$.
+Since every chain starts either at a root or at a child of a branching vertex
+(where $r_{\mathrm{child}}=r_z-1$) and $b_z\le 2(b_z-1)$ for all $b_z\ge 2$,
+we obtain
+\begin{equation}\label{eq:chain}
+  \sum_C H_C
+  =\sum_{\mathrm{roots}} r_z+\sum_{b_z\ge 2} b_z(r_z-1)
+  \le 4B,
+  \qquad
+  \sum_C L_C\le B ,
+\end{equation}
+which also holds trivially when $\mathcal P$ is empty.
+
+\subsection{Sampling and unbiased rounding}
+
+Filter each active chain $C$ to its $L_C$ marks belonging to $R$, preserving
+their top-to-bottom order, and represent each such mark by a unit interval so
+that $C$ corresponds to $[0,L_C]$. Whenever $L_C>0$, cut $[0,L_C]$ into pieces
+at the distinct square-spaced positions
+\[
+  \min\{L_C,\,j^2\delta^2/H_C\},\qquad j=0,1,\ldots
+\]
+up to $L_C$. Any resulting piece $[a,b]$ satisfies
+$\sqrt{b}-\sqrt{a}\le\delta/\sqrt{H_C}$ and
+$\sqrt{b}+\sqrt{a}\le 2\sqrt{L_C}\le 2\sqrt{H_C}$, so its length is
+$b-a=(\sqrt{b}-\sqrt{a})(\sqrt{b}+\sqrt{a})\le 2\delta$. The number of pieces
+on chain $C$ is at most $1+\sqrt{L_C H_C}/\delta$, so summing over the at most
+$2\ell\le 2B/\delta$ chains and applying Cauchy--Schwarz with \eqref{eq:chain}
+bounds the total number of active pieces by
+\[
+  2\ell+\delta^{-1}\sum_C\sqrt{L_C H_C}
+  \le 2B/\delta+\delta^{-1}\sqrt{B\cdot 4B}=4B/\delta .
+\]
+Arrange the anchor marks of $R$ into at most two further lists in chain order,
+and place all remaining marks of $R$ (those outside both the anchors and
+$\mathcal P$, called the \emph{tail}) into one final list in arbitrary order.
+Cut each of these at most three lists at integer multiples of $\delta$
+(allowing a shorter final piece), which contributes at most $3+B/\delta$
+additional pieces. Together, we have at most $3+5B/\delta$ pieces, and every
+mark of $R$ has total length exactly one across all pieces (an individual
+mark's unit interval may be subdivided across multiple pieces).
+
+Independently for each piece of length $w\le 2\delta$, pick a uniformly random
+position inside the piece (endpoints have probability zero) and assign its mark
+the unrounded weight $w$. Independently round $w$ to one of the two adjacent
+integer multiples of $\sigma$ from \eqref{eq:delta} so as to preserve the mean
+(an exact multiple stays unchanged): writing $w=m\sigma+\theta$ with
+$0\le\theta<\sigma$, round up to $(m+1)\sigma$ with probability $\theta/\sigma$
+and down to $m\sigma$ otherwise. This rounding has variance
+$\theta(\sigma-\theta)\le w\sigma$, and every nonzero rounded weight is a
+multiple of $\sigma$ of index at most $\lceil 2\delta/\sigma\rceil$. Discard
+zero-weight samples and keep repetitions; the resulting random weighted list
+takes values in a finite set of valid sample lists.
+
+\subsection{A variance bound for a fixed row}
+
+Fix a row $x\in Q$ and let $W_x$ be the total rounded weight of samples
+hitting $x$ minus the true degree $d_R(x)$. Because each piece contributes
+unrounded weight with expectation equal to its hit length and the rounding is
+unbiased, $\E[W_x]=0$.
+
+Consider first the sampling variance before rounding. Along any active chain
+$C$, Property~2 guarantees that the subset of $[0,L_C]$ hit by $x$ is a prefix
+$[0,y]$ of some length $y\in[0,L_C]$. At most one piece has nonzero sampling
+variance, namely the unique piece $[a,b]$ containing $y$ in its interior when
+$y$ is not a cut point; if $a<y<b$, its variance satisfies
+\begin{equation}\label{eq:sqrt}
+  (y-a)(b-y)\le y(\sqrt{b}-\sqrt{a})^2\le y\delta^2/H_C ,
+\end{equation}
+where the first inequality holds because
+$y(\sqrt{b}-\sqrt{a})^2-(y-a)(b-y)=(y-\sqrt{ab})^2\ge 0$. Similarly, by the
+prefix property, each of the at most two anchor chains has at most one crossing
+piece of length at most $\delta$, contributing variance at most $\delta^2/4$
+each. Finally, a tail piece of length $w\le\delta$ and hit length $y'$
+contributes variance $y'(w-y')\le\delta y'$.
+
+To bound the sum of the remaining active-chain and tail variances, choose a
+reference mark $z$ hit by $x$ as follows: if $x$ hits any tail mark, let $z$
+be a shallowest hit tail mark (minimizing $p_z$); otherwise, if $x$ hits any
+active mark in $R$, let $z$ be a deepest such mark. If neither exists, all
+nonanchor variances vanish. Consider the root-to-$z$ path in the mark forest.
+Because every active chain terminates at every branching vertex of
+$\mathcal P$, every active chain encountered strictly before the last one on
+the path to $z$ is completely hit by $x$ and therefore has zero variance. The
+last active chain along the path to $z$ may continue past the path (for
+instance, when the path exits $\mathcal P$ into an inactive child) and can
+therefore be partially hit; by \eqref{eq:sqrt} and $y\le L_C\le H_C$, this
+single chain contributes variance at most $\delta^2$.
+
+Every other partially hit active chain, as well as every tail mark hit by $x$,
+lies outside the strict ancestors of $z$ (in the tail-hit case, this relies on
+choosing a \emph{shallowest} hit tail mark). By \eqref{eq:hitleft}, the total
+hit length across all such chains and tail marks is at most $r_z+\Delta_x$.
+We bound their combined variance in two cases:
+\begin{itemize}
+\item If $z$ is a tail mark, then $z\notin\mathcal P$ implies $r_z\le\delta$.
+Each unit of hit length on a tail piece costs at most $\delta$, and each unit
+on a remaining active chain costs at most $\delta^2/H_C<\delta$ (since
+$H_C>\delta$); hence their combined variance is at most
+$\delta(r_z+\Delta_x)\le\delta^2+\delta\Delta_x$.
+\item If $x$ hits no tail mark, then every remaining contributing active chain
+contains a hit $R$-mark whose depth is at most $p_z$ (by our choice of deepest
+hit active mark $z\in R$), so its head satisfies $H_C\ge r_z>\delta$. By
+\eqref{eq:sqrt}, each unit of hit length on such a chain costs at most
+$\delta^2/H_C\le\delta^2/r_z$, so their combined variance is at most
+$(\delta^2/r_z)(r_z+\Delta_x)\le\delta^2+\delta\Delta_x$.
+\end{itemize}
+Finally, conditional on the chosen sample positions, unbiased rounding leaves
+the conditional mean unchanged and adds variance at most
+$\sigma\sum w=\sigma\lvert R\rvert\le\sigma B^+\le\delta^2$. Collecting the
+anchor chains ($\le\delta^2/2$), the last chain on the path to $z$
+($\le\delta^2$), the remaining active and tail hits
+($\le\delta^2+\delta\Delta_x$), and rounding ($\le\delta^2$) yields
+\begin{equation}\label{eq:variance}
+  \E[(W_x/\delta)^2]\le V_x=6+\Delta_x/\delta .
+\end{equation}
+
+\subsection{One-sided errors and pairing}
+
+Define the signed normalized error $X_x=-W_x/\delta$ for $x\in A$ and
+$X_x=W_x/\delta$ for $x\in Q\setminus A$, so that large positive values of
+$X_x$ correspond to errors that make a selected row look worse or an omitted
+row look better. Write $X_x=\sum_i Z_i$, where the independent centred random
+variables $Z_i$ correspond to the individual pieces. Because every piece has
+length $w\le 2\delta$ and rounding adds at most $\sigma\le\delta$, each
+rounded contribution lies in $[0,3\delta]$ while its mean lies in $[0,2\delta]$,
+so $\lvert Z_i\rvert\le 3$ almost surely. Expanding the fourth moment and
+dropping all terms containing a mean-zero singleton factor gives
+\[
+  \E[X_x^4]
+  =\sum_i\E[Z_i^4]+6\sum_{i<j}\E[Z_i^2]\,\E[Z_j^2]
+  \le 9\sum_i\E[Z_i^2]+3\Big(\sum_i\E[Z_i^2]\Big)^2
+  \le 9V_x+3V_x^2 .
+\]
+
+Set $z=\Delta_x/\delta$ and define the one-sided excess
+$Y_x=(X_x-z/2)_+$. Notice why the fourth moment is needed here: the variance
+$V_x=6+z$ grows linearly with $z$, so applying Markov's inequality to $X_x^2$
+would leave an unwanted factor of $z$. Instead, if $z\le 6$, we simply have
+$\E[Y_x^2]\le\E[X_x^2]\le V_x\le 12<20$; if $z>6$, we apply the elementary
+inequality $(u-h)_+^2\le u^4/(16h^2)$ for $h>0$ (which follows from
+$(u-2h)^2\ge 0$ whenever $u\ge h$) with $h=z/2$ to cancel $z^2$:
+\[
+  \E[Y_x^2]
+  \le\frac{\E[X_x^4]}{4z^2}
+  \le\frac{9(6+z)+3(6+z)^2}{4z^2}
+  <20 .
+\]
+Summing expectations over all rows $x\in Q$ (no independence across rows is
+required), there exists a single deterministic sample list in our finite
+support satisfying
+\[
+  \sum_{x\in Q} Y_x^2\le 20\lvert Q\rvert\le 20M .
+\]
+
+Fix such a sample list, and match each omitted vertex
+$x\in A\setminus\widetilde A$ bijectively with one newly inserted vertex
+$y\in\widetilde A\setminus A$. For every matched pair $(x,y)$, the estimated
+score of $y$ is at least that of $x$ (including ties), while the difference
+between the two exterior underestimates is at most $\alpha$. Since
+$y\notin A$ has $\Delta_y=0$ and $\Delta_x=(F_x-\tau)_+\le F_x-F_y$, the
+definition of $Y_x$ and $Y_y$ gives
+\[
+  F_x-F_y
+  \le \delta(X_x+X_y)+\alpha
+  \le \delta(Y_x+Y_y)+\tfrac{1}{2}\Delta_x+\alpha
+  \le \delta(Y_x+Y_y)+\tfrac{1}{2}(F_x-F_y)+\alpha ,
+\]
+and rearranging yields $F_x-F_y\le 2\delta(Y_x+Y_y)+2\alpha$. Because the
+pivot cardinality $t$ stays fixed, the internal score $C(t)$ is unchanged, so
+summing over all $s$ matched pairs and applying Cauchy--Schwarz to the $2s$
+distinct rows gives
+\[
+  \lambda
+  =\sum_{(x,y)}(F_x-F_y)
+  \le 2\delta\sqrt{2s\sum_{v\in Q} Y_v^2}+2\alpha s
+  \le 2\delta\sqrt{40Ms}+2\alpha s
+  \le 16\delta\sqrt{Ms}+2\alpha s .
+\]
+This completes the proof of \cref{lem:sample}.

@@ -1,0 +1,234 @@
+\section{Encoding earlier choices on one bag}\label{sec:catalogue}
+
+The comparison tree of \cref{sec:comparison} chooses a replacement subset
+$A_h$ at each depth $h$ along a root-to-leaf path of a segment. A descendant
+cluster $K$ does not need to know the full sets $A_h$; it feels those earlier
+decisions only through their intersections with its at most two boundary bags.
+In this section we show that, on any single boundary bag, the cumulative effect
+of an entire path of comparison choices can be approximated accurately by
+enumerating a small, path-independent catalogue of subsets.
+
+Fix a segment entry, its internal domain $I$, and its static weight vector $w$.
+Consider any original maximal clique $L$ and a \emph{block}
+$Y\subseteq L\cap I$. An \emph{incoming mask} on $Y$ is simply a subset of $Y$.
+Given a path of earlier pivots inside the segment up to step $i$, the
+\emph{target mask} induced on $Y$ is
+\begin{equation}\label{eq:target}
+  Y\cap\bigcup_{h<i} A_h ,
+\end{equation}
+where $A_h$ is the actual replacement chosen in the comparison tree at depth
+$h$. We also allow the path to terminate immediately after the final medium
+pivot, so that a child starting a small segment can inherit the complete
+medium-segment mask on its boundary. The coordinate-error tolerance $\eta$
+below is scaled to $M/U^3$ so that, when summed over all levels of the
+recursion in \cref{sec:algorithm}, the total error from switching between true
+and approximate masks stays at most $\Lambda$.
+
+\begin{lemma}[Catalogue]\label[lemma]{lem:catalogue}
+From the clique $L$, the block $Y$, the static weight vector $w$, the graph
+$G$, and the common numerical parameters, one can deterministically enumerate a
+family $\catl(L,Y,w)$ of at most $\termcount$ masks on $Y$ with the following
+property. For every path of comparison choices of a given segment type as
+above, some member of $\catl(L,Y,w)$ differs from the target mask
+\eqref{eq:target} on at most
+\begin{equation}\label{eq:eta}
+  \eta=M/U^3
+\end{equation}
+coordinates. Each attempted description takes polynomial bit time to decode,
+and the same catalogue applies simultaneously to all paths of that segment
+type.
+\end{lemma}
+
+\subsection{The three kinds of tests}
+
+If $Y=\varnothing$, the empty mask trivially suffices. Otherwise $Y$ contains
+at least one free vertex, so the bag $L$ contains a free vertex and therefore
+satisfies $\lvert L\rvert\le M$. Define an \emph{exact test} on $Y$ to be the
+restriction to $Y$ of either the full set $L$, the empty set $\varnothing$, or
+an external trace $N(z)\cap L\in\tr_L$ of some vertex $z\in V\setminus L$.
+Every step of the comparison tree along a path can be replayed on $Y$ using
+only three kinds of exact tests.
+
+\paragraph{Eligibility at an earlier pivot.}
+We first show that the intersection $L'\cap L$ of any bag $L'$ with $L$ is a
+single exact test. When $L'=L$, this is simply the full set. When $L'\ne L$,
+maximality of $L'$ guarantees a vertex $z\in L'$ that does not belong to the
+next bag on the tree path from $L'$ toward $L$. By connectedness of $T_z$, all
+occurrences of $z$ stay on the $L'$ side of that tree edge, so $z\notin L$.
+Moreover, any vertex of $L$ that is adjacent to $z$ must meet $z$ in some bag
+and hence must pass through $L'$, whereas every vertex in $L'\cap L$ is
+adjacent to $z$ inside $L'$. Consequently, $N(z)\cap L=L'\cap L\in\tr_L$.
+
+Now recall that the eligible pivot set $Q_h$ at step $h$ consists of all free
+vertices appearing in the pivot bag $L_{v_h}$ but not in either of the at most
+two boundary bags of the cluster at step $h$. Since every vertex of $Y$ is
+already free, the restriction $Q_h\cap Y$ is obtained by taking the intersection
+test for $L_{v_h}$ and subtracting the union of the at most two intersection
+tests for the then-boundary bags. These three exact tests suffice even on
+coordinates of $Y$ that did not belong to the earlier cluster, because any
+eligible vertex must appear in $L_{v_h}$ and avoid both boundary bags.
+
+\paragraph{Sample contributions.}
+For each vertex $z\in R$ sampled in \cref{lem:sample}, we record the
+closed-neighbourhood test $N[z]\cap Y$, which is the full test on $Y$ if
+$z\in L$ and the outside trace $N(z)\cap Y$ if $z\notin L$. Because every
+sampled vertex $z$ belongs to the remainder $R$ of that step, it is disjoint
+from the eligible pivot set $Q$; hence the closed-neighbourhood test agrees
+identically with the open-neighbourhood test $N(z)\cap Y$ on every vertex where
+the estimated score is evaluated.
+
+\paragraph{Thresholds for earlier cliques.}
+Consider any earlier replacement clique $A_h$ chosen at depth $h<i$. We claim
+that the closed-neighbourhood traces $N[z]\cap L$ for $z\in A_h$ are pairwise
+nested by inclusion. Indeed, vertices $z\in A_h\cap L$ all produce the full set
+$L$, while if two outside vertices $z,z'\in A_h\setminus L$ had incomparable
+traces $N(z)\cap L$ and $N(z')\cap L$, then picking witnesses
+$u\in(N(z)\setminus N(z'))\cap L$ and $v\in(N(z')\setminus N(z))\cap L$ would
+induce the chordless four-cycle $z,u,v,z',z$
+(since both $A_h$ and $L$ are cliques), contradicting chordality. Because these
+sets form a chain under inclusion, for every threshold $0<\theta\le\lvert A_h\rvert$
+the threshold set
+\[
+  \{x\in Y\mid \lvert N[x]\cap A_h\rvert\ge\theta\}
+\]
+is simply the $\lceil\theta\rceil$-th largest test in this chain, counted with
+multiplicity. To reconstruct the rounded contribution of $A_h$ at step size
+$\zeta$, we therefore record the exact tests corresponding to
+$\theta=r\zeta$ for $1\le r\le\lfloor\lvert A_h\rvert/\zeta\rfloor$ and
+multiply the number of satisfied tests by $\zeta$. Any self-count in $N[x]$ is
+harmless because the current eligible pivot vertices are disjoint from every
+earlier pivot choice $A_h$. Notice that these tests encode the effect of $A_h$
+directly from the graph, without relying on any masks decoded at earlier steps,
+which prevents decoding errors from cascading along the path.
+
+\subsection{A finite description and its length}\label{sec:length}
+
+To make the space of descriptions finite and controlled by $\Pi$, we replace
+each outside trace in a test by a nearest representative from the single-scale
+net $\net_{L,j_*}$, restricted to $Y$. Together with the full and empty sets,
+the resulting test alphabet has size at most $\Pi+2$. Because $\lvert L\rvert\le M$,
+replacing an outside trace by its net representative alters at most $M/U^{12}$
+coordinates: when $j_*=j_{\mathrm{end}}$ there is no error at all, and
+otherwise the covering radius of $\net_{L,j_*}$ is
+$\lvert L\rvert 2^{-12\log U}=\lvert L\rvert/U^{12}\le M/U^{12}$. Only this
+single net on the original bag $L$ is ever needed, even for tests coming from
+vertices far away in the clique tree.
+
+For a fixed segment type (medium or small), a \emph{description} is a possibly
+empty ordered list of at most $2\log U+4$ steps, where the position of a step
+in the list gives its local depth $i$, carrying the following fields:
+\begin{enumerate}
+\item For each step, record the integer exponent $\lceil\log(B/M)\rceil$ of
+$B^+/M$, its at most three eligibility tests, and a mode (\emph{empty},
+\emph{full}, or \emph{ranked}). Because every recorded nonterminal pivot
+satisfies $M/U<B\le UM$, this exponent lies between $-\log U$ and $\log U$, so
+\eqref{eq:delta} reconstructs both $\delta$ and $\sigma$ exactly. For a ranked
+step, also include the list of sample tests paired with their weight indices
+and a prefix index as specified below.
+\item Because the threshold step $\zeta_{i,h}$ in \eqref{eq:zeta} varies with
+the current depth $i$ in a medium segment, at each medium \emph{ranked} step
+$i$ we store a list of threshold tests for every earlier step $h<i$, including
+earlier \emph{full} steps (where $A_h=Q_h\ne\varnothing$), whereas an earlier
+\emph{empty} step ($A_h=\varnothing$) receives a list of length zero. In a
+small segment, $\zeta_{i,h}$ depends only on the source depth $h$, so every
+\emph{ranked} or \emph{full} step $h$ stores a single threshold list for $A_h$
+at its own depth $h$ for reuse at every subsequent ranked step, while an
+\emph{empty} step stores a threshold list of length zero. Include explicit list
+lengths so that empty lists are parsed unambiguously.
+\item For each ranked step, specify the prefix length on $Y$ as a multiple of
+the rounding unit $g_0=\max\{1,\lfloor M/U^{12}\rfloor\}$. Since
+$M/g_0\le 2U^{12}$, the prefix index is an integer at most $2U^{12}$. No
+seat count for the full pivot bag is stored.
+\end{enumerate}
+
+We now bound the total number of fields across an entire description. By
+\cref{lem:sample}, the sample count at depth $i$ is at most
+$3+5B/\delta\le 3+5U2^{-\lfloor i/16\rfloor}$, and every weight index satisfies
+$\lceil 2\delta/\sigma\rceil\le 3+2U2^{-\lfloor i/16\rfloor}$. Summing over
+all depths uses $\sum_{i\ge 0}2^{-\lfloor i/16\rfloor}=32$, so the sample
+counts total $O(U)$. For threshold tests in the medium range, we have
+$B^+\ge M$ and $\lvert A_h\rvert\le M$, so each of the $i$ sources at step $i$
+needs at most $\lfloor M/\zeta_{i,h}\rfloor\le U(i+1)2^{-\lfloor i/16\rfloor}$
+tests; summing over all steps gives at most
+\begin{equation}\label{eq:mediumcount}
+  U\sum_{i\ge 0} i(i+1)\,2^{-\lfloor i/16\rfloor}
+  \le 16^3 U\sum_{r\ge 0}(r+1)^2\,2^{-r}=49152\,U .
+\end{equation}
+In the small range, we have $\lvert A_h\rvert\le B_h\le M2^{-\lfloor h/2\rfloor}$
+and $\zeta_{i,h}=(M/U)2^{-\lfloor h/4\rfloor}$; storing one list per source and
+grouping $h$ in blocks of four bounds the total number of threshold tests by
+\begin{equation}\label{eq:smallcount}
+  U\sum_{h\ge 0}2^{\lfloor h/4\rfloor-\lfloor h/2\rfloor}\le 8U .
+\end{equation}
+In particular, even a threshold step smaller than one is handled cleanly by
+repeating tests in the list. The remaining list lengths, step modes, mass
+exponents, and eligibility tests number only $O((1+\log U)^2)=O(U)$.
+
+Recall from \cref{sec:net} that $u\ge 2$ implies $U\ge 2^{31}$. Combining the
+sample bound, \eqref{eq:mediumcount}--\eqref{eq:smallcount}, and at most four
+eligibility or prefix fields per step over at most $2\log U+4$ steps, a
+concrete enumeration needs at most $2^{30}U$ test occurrences and prefix
+indices in total (the actual count lies below $2^{16}U$, and the generous cap
+$2^{30}U$ is kept solely for uniform book-keeping with \eqref{eq:Pi}). Encoding list lengths up to this cap, test symbols from the
+alphabet of size $\Pi+2$, and the bounded integer fields with fixed widths
+gives a total bit length of
+\begin{equation}\label{eq:desclength}
+  O\big(U(\log(2U)+\log(\Pi+2))\big)
+  =O\big(u(\log(2u)+\log(\Pi+2))\big).
+\end{equation}
+We can enumerate all valid descriptions either by running nested counters over
+the fields in order while pruning any partial record that exceeds a cap, or by
+scanning all padded bit strings of length \eqref{eq:desclength}. Any string
+with missing fields, invalid symbols, out-of-range integers, or a prefix length
+exceeding the decoded eligible set is rejected, while the empty description
+yields the empty mask. Keeping a single copy of each distinct decoded bit
+vector (under exact equality) produces the catalogue $\catl(L,Y,w)$ without
+ever including vertex identifiers, earlier bag identifiers, or unrounded masses
+in the encoding.
+
+\subsection{Decoding a prefix}
+
+\begin{proof}[Proof of \cref{lem:catalogue}]
+To decode a valid description on $Y$, process its steps in order. At each step,
+form the decoded eligible subset of $Y$ from its eligibility tests. If the mode
+is empty or full, select nothing or the entire decoded eligible subset,
+respectively (in a small segment, a full step still supplies a threshold list
+for $A_h=Q_h\ne\varnothing$ to be reused by later ranked steps, whereas an
+empty step supplies a list of length zero). If the mode is ranked, compute an
+estimated score for every decoded eligible vertex by adding its static weight
+$w(x)$, the weighted sum of the listed sample tests that hit $x$, and the
+rounded dynamic contributions from the threshold lists of all earlier steps
+$h<i$ (covering both ranked and full earlier steps, with empty steps
+contributing lists of length zero); sort the decoded eligible vertices by
+decreasing estimated score with ties broken by increasing input number, and
+select the prefix of the indicated length. Output the union of the selected
+subsets over all steps. Note that even an inconsistent description decodes
+unambiguously to a subset of $Y$.
+
+Now fix an actual comparison history along a segment path, and replace every
+outside test by a nearest representative in $\net_{L,j_*}$. Call a coordinate
+$x\in Y$ \emph{bad} if any test occurring anywhere in this history differs at
+$x$ from its exact version, and \emph{good} otherwise. On every good
+coordinate, eligibility is exact at every step, and whenever a good coordinate
+is eligible its recomputed estimated score agrees identically with its
+comparison score. Because ties are broken by increasing input number in both
+rankings, the relative order among all good eligible coordinates at a ranked
+step is completely unchanged. Even if many vertices of the full pivot bag lie
+outside $Y$, the comparison selections restricted to the good eligible
+coordinates of $Y$ still form a prefix of their sorted order. Inside the full
+decoded order on $Y$, taking the shortest prefix that contains all selected
+good coordinates (or the empty prefix if there are none) therefore captures
+every selected good coordinate while including no unselected good coordinate.
+Rounding this prefix length down to a multiple of $g_0$ omits at most
+$M/U^{12}$ additional coordinates (with zero loss whenever $g_0=1$).
+
+Across all at most $2^{30}U$ test occurrences and rounded prefix indices, the
+union of all bad coordinates and all prefix-rounding omissions has size at most
+$2^{30}U\cdot M/U^{12}\le M/U^3=\eta$ (since $U\ge 2^{31}$). Outside this
+exceptional set, the decoded mask agrees identically with \eqref{eq:target}.
+Because the algorithm enumerates all prefix indices, it never needs to know
+which coordinates are good. Finally, decoding each description takes polynomial
+bit time because $U<n$, every test is a bit vector on $Y$, and all arithmetic
+in \eqref{eq:delta}--\eqref{eq:zeta} is exact rational arithmetic of polynomial
+bit length. This completes the proof.
+\end{proof}

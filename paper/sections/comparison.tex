@@ -1,0 +1,307 @@
+\section{A comparison tree}\label{sec:comparison}
+
+In this section we prove purely an \emph{existence} result: below the high
+nodes, there exists a high-scoring tree of approximate pivot rankings that can
+later be described using only short boundary information. The deterministic
+dynamic program of \cref{sec:algorithm} never constructs this tree, never
+computes optimal extensions, and never performs random sampling; the tree
+serves strictly as an analytical witness proving that the algorithm's tables
+contain a near-optimal solution.
+
+\subsection{Two ranges of mass}
+
+Below the high nodes, we divide subproblems into two mass ranges: a node is
+\emph{medium} if $M<B\le UM$, and \emph{small} if $B\le M$. A \emph{segment}
+begins at the first node entering one of these two ranges and follows all
+descendants that stay within that same range, with local depth numbered from
+zero at the entry node; local depth restarts at zero whenever a branch
+transitions from medium to small. At a segment entry, let $I$ be its set of
+internal free vertices. All exterior choices already fixed before entering the
+segment (including the frozen set $F$) induce a fixed \emph{static weight}
+$w(x)$ on each vertex $x\in I$, equal to its number of selected neighbours
+outside $I$. Throughout the segment, the only further exterior contributions
+seen by vertices of $I$ come from the pivot subsets chosen at proper ancestors
+inside the same segment, which we call \emph{dynamic} contributions.
+
+Within a segment, we terminate immediately at any empty ($b=0$) or full
+($b=\lvert I(K)\rvert$) budget, counting the entire exact score. Any other node
+with mass $B\le M/U$ is called a \emph{light terminal}: there we simply pick
+the $b$ internal vertices of largest exterior degree, and \emph{for the
+comparison tree we count only their exterior edges}. Because $b\le B\le M/U$,
+omitting the internal edges of any feasible $b$-set loses at most
+\begin{equation}\label{eq:terminal}
+  C(b)\le bM/(2U).
+\end{equation}
+The deterministic algorithm in \cref{sec:algorithm}, by contrast, always counts
+all induced edges of the vertex set it returns. Excluding internal edges at
+light terminals inside the comparison tree is deliberate: when boundary masks
+are perturbed slightly in \cref{sec:algorithm}, a tie-breaking flip at a light
+terminal could completely change the internal edges among the chosen vertices,
+and our convention prevents such a flip from creating an unbudgeted loss.
+Because mass drops by a factor of at least two every two steps
+(\cref{lem:balance}) and the ratio between the largest entry mass and the
+smallest nonterminal mass in either range is at most $U$, each segment has at
+most $2\log U+4$ levels, terminals included.
+
+At every nonterminal node of a segment, we construct the reference optimum as
+follows. Fix the current true exterior $E$ and maximize $\Phi(\,\cdot\,;E)$
+over all internal $b$-subsets of $I(K)$. By \cref{lem:balance}, some optimal
+set admits a pivot $v\in K$ obeying the balance rules. Keeping this pivot $v$
+fixed, among all optimal internal $b$-sets obeying the balance rules for $v$,
+choose one that \emph{maximizes the number $t$ of selected vertices in $Q$},
+and decompose it as $A\dot\cup R$ with $A\subseteq Q$ and
+$R\subseteq I(K)\setminus Q$. With $R$ held fixed, the clique $Q$ contributes a
+constant internal score $C(t)$, so $A$ may be taken as the first $t$ vertices
+of $Q$ in decreasing order of their true degrees
+\[
+  F_x=d_{E\cup R}(x),\qquad x\in Q.
+\]
+Reordering vertices inside $Q$ at fixed cardinality leaves all child budgets
+untouched, whereas swapping a vertex of $R$ out in favour of an omitted vertex
+of $Q\setminus A$ increases $t$ by one and only decreases one child's mass
+(preserving the balance rules). By our choice of maximum $t$, every such
+single-vertex exchange from $R$ into $Q\setminus A$ must be \emph{strictly}
+worse. Maximizing $t$ before fixing the child budgets is essential for the
+forest bound in \cref{app:sampling}.
+
+\subsection{Describing a ranking}
+
+For a nonterminal node of mass $B$, round $B$ upward to the nearest power of
+two relative to $M$ by setting $B^+=M2^{\lceil\log(B/M)\rceil}$, so that
+$B\le B^+<2B$ (including when the exponent is negative). At local depth $i$
+within a segment, define the sampling scale $\delta$ and weight-rounding unit
+$\sigma$ by
+\begin{equation}\label{eq:delta}
+  \delta=\frac{B^+}{U}\,2^{\lfloor i/16\rfloor},\qquad
+  \sigma=\frac{\delta^2}{B^++\delta}.
+\end{equation}
+The factor $2^{\lfloor i/16\rfloor}$ lets the sample size decay geometrically
+with depth so that an entire root-to-leaf path uses only $O(U)$ samples, while
+choosing $\sigma=\delta^2/(B^++\delta)$ matches the variance introduced by
+rounding sample weights to the sampling variance $\delta^2$.
+
+The comparison ranking approximates $F_x=w(x)+\sum_{h<i}d_{A_h}(x)+d_R(x)$ on
+$Q$ as follows: it keeps the static weight $w(x)$ exact, estimates $d_R(x)$ by
+summing the rounded weights of sampled neighbours in $R$, and, for each
+replacement subset $A_h$ actually selected at an earlier depth $h<i$ in the
+segment, rounds $d_{A_h}(x)$ down to a multiple of
+\begin{equation}\label{eq:zeta}
+  \zeta_{i,h}=
+  \begin{cases}
+    \delta/(i+1) &\text{in a medium segment},\\
+    (M/U)2^{-\lfloor h/4\rfloor} &\text{in a small segment}.
+  \end{cases}
+\end{equation}
+Because rounding down never overestimates a degree, the total exterior
+underestimate across all ancestors $h<i$ lies in $[0,\alpha]$, where
+$\alpha=\delta$ in a medium segment (since there are $i$ ancestors) and
+$\alpha=8M/U$ in a small segment (since $\sum_{h\ge 0}2^{-\lfloor h/4\rfloor}=8$).
+In a small segment, the sample scale $\delta$ tracks the current mass $B^+$,
+which can drop abruptly from one step to the next; by contrast, the rounding
+step $\zeta_{i,h}$ depends only on the source depth $h$, so a single list of
+threshold tests for $A_h$ can be stored once and reused at every later ranking
+along the path.
+
+\begin{lemma}[Local ranking]\label[lemma]{lem:sample}
+Suppose that every exterior degree on $Q$ is underestimated by at most $\alpha$
+and is never overestimated. Then there exists a list of at most $3+5B/\delta$
+samples from $R$, with repetitions allowed and with positive weights that are
+multiples of $\sigma$ of index at most $\lceil 2\delta/\sigma\rceil$, enjoying
+the following property. Let $\widetilde A$ consist of the first $t$ vertices of
+$Q$ under the resulting estimated scores, and let
+$s=\lvert A\setminus\widetilde A\rvert$. Then the true score loss
+$\lambda=\Phi(A\cup R;E)-\Phi(\widetilde A\cup R;E)$ satisfies
+\begin{equation}\label{eq:local}
+  0\le\lambda\le 16\delta\sqrt{Ms}+2\alpha s .
+\end{equation}
+\end{lemma}
+
+We prove \cref{lem:sample} in \cref{app:sampling}. Briefly, the strict
+single-vertex exchanges from $R$ into $Q\setminus A$ control the leaf count and
+weighted height of an active forest of nonanchor marks (generated by marks of
+$R$ together with their nonanchor ancestors, which may include frozen marks);
+cutting each chain's marks of $R$ at square-spaced positions and independently
+sampling a uniform position inside each piece bounds the estimator variance
+in terms of how far a pivot vertex sits above the ranking threshold; and a
+one-sided fourth-moment argument converts that variance bound into
+\eqref{eq:local}. Note that when $t=0$ or $t=\lvert Q\rvert$ (including the
+case $Q=\varnothing$), the choice in $Q$ is unique and requires no samples.
+
+In the comparison tree, we replace $A$ by $\widetilde A$ from \cref{lem:sample}
+and keep $R$ temporarily to fix the child budgets and witness feasibility at
+the next depth. Once $A$ changes to $\widetilde A$, the pieces of $R$ inside
+the child clusters need no longer be optimal for the updated exterior
+$E\cup\widetilde A$; when we move down to process each child, we therefore
+reoptimize it from scratch under its new true exterior. By the exact
+decomposition \eqref{eq:score}, this reoptimization can only improve the
+overall score.
+
+\subsection{Paying for the medium levels}\label{sec:pairing}
+
+Starting from an optimal $k$-set and applying the high-node expansion of
+\cref{sec:high}, we launch all medium segments at local depth zero. At each
+first entry into the small range (whether directly from the high range or below
+a medium pivot), we retain a feasible set of the prescribed size and credit its
+full score under the current true exterior; we may reoptimize at entry, but the
+transfer argument in \cref{sec:transfer} only needs feasibility. At any single
+medium depth $j$, the active
+clusters form an antichain of the recursion tree, so their interiors are
+pairwise disjoint and nonadjacent, and every intermediate solution encountered
+in this phase has the same cardinality $k+h$ for the fixed excess $h$ produced
+by the high nodes.
+
+At first sight, inflating the relative sampling scale $\delta/B^+$ by
+$2^{\lfloor j/16\rfloor}$ in \eqref{eq:delta} looks dangerous because the
+factor $2^{j/16}$ grows with depth in the level-wise bound obtained from
+\eqref{eq:local} after summing across active clusters. The key to overcoming
+this depth factor is a simultaneous exchange across pairs of active clusters
+at the same depth:
+moving equal-sized groups of vertices in opposite directions between two
+nonadjacent pivots exploits the strict convexity of the clique-edge function
+$C(t)=\binom{t}{2}$ to cap the sum of squared mistake counts $\sum_i s_i^2$.
+
+\begin{lemma}[Simultaneous exchanges]\label[lemma]{lem:pairing}
+At a fixed medium depth, after reoptimization and before applying the
+replacements, suppose the current $(k+h)$-set $S$ has deficit
+$\opt+8\Lambda-e(S)\le Z\Lambda$. Let $\sum_i\lambda_i=\gamma\Lambda$ denote
+the total replacement loss across all active pivots at this depth. Then the
+corresponding mistake counts $s_i$ satisfy
+\begin{equation}\label{eq:curvature}
+  \sum_i s_i^2\le M^2/4+(2Z+\gamma)\Lambda .
+\end{equation}
+\end{lemma}
+\begin{proof}
+At each active pivot $i$, pair the $s_i$ omitted vertices of
+$A\setminus\widetilde A$ bijectively with the $s_i$ newly inserted vertices of
+$\widetilde A\setminus A$. Because $A$ maximizes the true degree sum among
+$t$-subsets of $Q$ while the internal score $C(t)$ stays unchanged, every pair
+has a nonnegative true score difference, and these differences sum to
+$\lambda_i$.
+
+Order the active clusters so that $s_1\ge s_2\ge\cdots$ and group them into
+consecutive pairs $(i,i')=(1,2),(3,4),\ldots$, leaving an unpaired last cluster
+untouched if the number of clusters is odd. For a pair $(i,i')$, let
+$r=\min(s_i,s_{i'})=s_{i'}$, and select any $r$ of the matched pairs at pivot
+$i$ and any $r$ matched pairs at pivot $i'$. Starting from $S$, consider two
+opposite-direction trial swaps: the first deletes the $r$ omitted vertices at
+$i$ and inserts the $r$ new vertices at $i'$, while the second reverses the
+roles, deleting the $r$ omitted vertices at $i'$ and inserting the $r$ new
+vertices at $i$.
+
+At a pivot with $t$ selected vertices, removing $r$ vertices in one trial and
+adding $r$ vertices in the other produces a combined change in internal pivot
+edges equal to
+\[
+  C(t-r)+C(t+r)-2C(t)=r^2.
+\]
+Meanwhile, the two trials' combined change in edges outside the pivot equals
+minus the sum of the $r$ matched true score differences, which is at least
+$-\lambda_i$ (and similarly at least $-\lambda_{i'}$ at $i'$). Because the
+interiors of different clusters at the same depth have no edges between them,
+the two pivots do not interact, so the sum of the two trial gains for the pair
+$(i,i')$ is at least $2r^2-\lambda_i-\lambda_{i'}$. Selecting the better of the
+two directions simultaneously for every pair yields a single valid $(k+h)$-set
+(which need not respect any recursion balance rules) whose score exceeds $e(S)$
+by at least $\sum_{i\ \mathrm{even}}s_i^2-\tfrac{1}{2}\gamma\Lambda$. By
+\cref{lem:excess}, this $(k+h)$-set has score at most $\opt+8\Lambda$, so the
+net gain is at most $Z\Lambda$; rearranging gives
+\[
+  \sum_{i\ \mathrm{even}}s_i^2\le Z\Lambda+\tfrac{1}{2}\gamma\Lambda .
+\]
+Because the $s_i$ are sorted in nonincreasing order, every odd term after the
+first is bounded by its preceding even term, while at the first pivot we have
+$s_1\le\min(t,\lvert Q\rvert-t)\le M/2$. Doubling the even sum and adding
+$s_1^2\le M^2/4$ establishes \eqref{eq:curvature} (which also holds trivially
+when the list is empty or a singleton).
+\end{proof}
+
+\begin{lemma}[Medium loss]\label[lemma]{lem:medium}
+At the end of the medium levels, the comparison score---with the full scores of
+the retained feasible sets still credited at all small entries---is at least
+$\opt-2^{23}\Lambda$.
+\end{lemma}
+\begin{proof}
+At depth $j=0$, the expanded set has score at least $\opt$, so we start with
+deficit bound $Z=8$ by \cref{lem:excess}. At any medium depth $j\ge 0$, index
+the active clusters at depth $j$ by $i$ (with masses $B_i$, sampling scales
+$\delta_i=(B_i^+/U)2^{\lfloor j/16\rfloor}<2(B_i/U)2^{j/16}$, mistake counts
+$s_i$, and losses $\lambda_i$), and set $P_0=\min(k,UM)$. By
+\cref{lem:balance}, these masses satisfy $\sum_i B_i\le k$ and
+$B_i\le P_0\,2^{-\lfloor j/2\rfloor}$. Since $s_i\le M$ and $\alpha=\delta_i$
+in the medium range, \eqref{eq:local} gives
+$\lambda_i\le 18\delta_i\sqrt{Ms_i}\le 36(B_i/U)2^{j/16}\sqrt{Ms_i}$.
+Dividing by $\Lambda=kM/U$, applying the fourth-power mean inequality to the
+values $\sqrt{s_i/M}$ with weights $B_i/k$ (placing any remaining weight
+$1-\sum_i B_i/k$ at zero), and substituting \eqref{eq:curvature}, we obtain
+\begin{align*}
+  \gamma
+  &\le 36\,2^{j/16}\sum_i\frac{B_i}{k}\sqrt{\frac{s_i}{M}}\\
+  &\le 36\,2^{j/16}
+    \left(\frac{P_0\,2^{-\lfloor j/2\rfloor}}{kM^2}\sum_i s_i^2\right)^{1/4}\\
+  &\le 36\,2^{j/16-\lfloor j/2\rfloor/4}(1/4+2Z+\gamma)^{1/4}
+   \le 64\,2^{-j/16}\sqrt{1+Z+\gamma}.
+\end{align*}
+Here the third line uses $P_0\le k$ on the first term of \eqref{eq:curvature}
+and $P_0\le UM$ on the second; the final inequality uses
+$\lfloor j/2\rfloor\ge (j-1)/2$ together with
+$(1/4+2Z+\gamma)^{1/4}\le 2^{1/4}\sqrt{1+Z+\gamma}$ and
+$36\cdot 2^{3/8}<64$.
+
+After the replacements at depth $j$ (and any subsequent reoptimization, which
+only helps), the deficit bound updates from $Z$ to $Z+\gamma$. The resulting
+increase in $\sqrt{1+Z}$ is
+\[
+  \sqrt{1+Z+\gamma}-\sqrt{1+Z}
+  =\frac{\gamma}{\sqrt{1+Z+\gamma}+\sqrt{1+Z}}
+  \le\frac{\gamma}{\sqrt{1+Z+\gamma}}
+  \le 64\,2^{-j/16}.
+\]
+Grouping the depths $j\ge 0$ into blocks of sixteen bounds the sum of the
+geometric factors $\sum_{j\ge 0}2^{-j/16}$ by $32$. Starting from
+$\sqrt{1+8}=3$, the final value of $1+Z$ is therefore at most
+$(3+64\cdot 32)^2<2^{23}$, so the final score is at least
+$\opt+8\Lambda-Z\Lambda>\opt-2^{23}\Lambda$.
+\end{proof}
+
+\subsection{Small segments with a fresh exterior}\label{sec:small}
+
+Once a subproblem's mass drops to $B\le M$, the mistake count $s$ at each step
+is bounded directly by the decaying local mass $B\le M2^{-\lfloor i/2\rfloor}$.
+We therefore isolate small subproblems into fresh segments whose comparison
+trees can be analyzed completely independently of other branches, and uniformly
+over all possible boundary exteriors.
+
+\begin{lemma}[Small loss]\label[lemma]{lem:small}
+Let a small segment entry have mass $B_0$ and free budget $b_0$. Fix as its
+static exterior all frozen vertices together with \emph{any} subset of the free
+vertices in its boundary bags. Then there exists a comparison tree for this
+segment whose score, counting only exterior edges at light terminals, is within
+$2^{12}B_0M/U$ of the best conditional score for that exterior.
+\end{lemma}
+\begin{proof}
+Construct the comparison tree afresh from the given static exterior. Across the
+entire segment, the mistake counts $s$ are bounded at each pivot by the
+selected pivot count $t$, and these counts sum to at most $b_0$; hence the
+second term $2\alpha s$ of \eqref{eq:local}, with $\alpha=8M/U$, contributes at
+most $16b_0M/U$. At local depth $i$, every node satisfies
+$s\le B\le M2^{-\lfloor i/2\rfloor}$ and the masses across depth $i$ sum to at
+most $B_0$ by \cref{lem:balance}. Because $\delta\le 2(B/U)2^{i/16}$, the first
+terms $16\delta\sqrt{Ms}$ at depth $i$ total at most
+\[
+  32(B_0M/U)\,2^{i/16-\lfloor i/2\rfloor/2}.
+\]
+Summing these factors over all $i\ge 0$ (splitting into even and odd depths)
+gives $(1+2^{1/16})/(1-2^{-3/8})<10$, so the first terms contribute at most
+$320B_0M/U$. Finally, by \eqref{eq:terminal}, the losses at light terminals
+sum to at most $b_0M/(2U)$. Adding all three contributions yields at most
+$337B_0M/U\le 2^{12}B_0M/U$. Because the construction uses only the fixed static
+exterior and ancestors within this segment, the bound holds uniformly for every
+allowed boundary subset.
+\end{proof}
+
+Across all branches of the recursion, the first nodes entering the small range
+form an antichain (including those reached directly from the high range), so
+their masses sum to at most $k$ by \cref{lem:balance}. The uniformity of
+\cref{lem:small} with respect to the exterior is what will allow the
+deterministic algorithm in \cref{sec:algorithm} to restart a fresh small table
+at each such entry using whatever boundary masks were guessed above it.

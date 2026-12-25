@@ -1,0 +1,59 @@
+\section{The bisection source problem}\label[appendix]{app:cubic}
+\markboth{C\quad The bisection source problem}{}
+
+The NP-completeness used in \cref{sec:stars} is recorded in
+\citet[Section~2]{JJK26}, where the argument is traced to
+\citet{GJS76} and \citet{BCLS87}. For completeness we give a direct
+derivation of exactly the restriction we need, using a cycle construction
+for the degree reduction.
+
+\begin{proposition}\label[proposition]{prop:cubic}
+Minimum bisection in decision form is NP-complete on connected simple
+triangle-free $3$-regular graphs.
+\end{proposition}
+\begin{proof}
+Start from unweighted \textsc{Max-Cut}
+\cite[Theorem~1.2]{GJS76} on a simple graph with $N\ge1$ vertices.
+Add $N$ isolated vertices and take the complement to obtain a connected
+graph $F_0$ of even order. Every original cut can be padded to a bisection
+before complementation, and every bisection restricts to an original cut.
+There are $N^2$ pairs across the bisection, so a cut of size at least $W$
+corresponds to a bisection of $F_0$ of size at most $N^2-W$.
+This is the complement argument behind \citet[Theorem~1.3]{GJS76},
+and it uses no prescribed endpoints here.
+
+Write $m=|E(F_0)|$ and $L=4(m+1)$. Replace each vertex by a group
+of $L$ disjoint cycles of length $L$. In each cycle reserve one vertex
+as a port and put the remaining $L-1$ vertices in bijection with the
+other cycles of this group. For each pair of cycles in the group, add
+one edge between their mutually assigned vertices. For each source edge
+add two edges between the corresponding groups, using fresh ports at
+both ends. Each group has $L-2\deg_{F_0}(v)$ unused ports, a nonnegative
+even number. Pair these arbitrarily within the group and add the matching
+edges. The noncycle edges form a perfect matching and each joins
+distinct cycles. The result is simple and cubic. A triangle could use
+at most one matching edge, which cannot close a path of two cycle edges.
+The cycles have length at least four, and connectivity follows from the
+edges between every pair of cycles in a group and from connectivity
+of $F_0$.
+
+A bisection using whole groups cuts at most $2m$ edges. Consequently
+a minimum bisection splits at most $m$ cycles, each costing at least two
+cycle edges. Every group has at least $L-m$ intact cycles. All intact
+cycles in a given group must be on the same side, for otherwise the
+edges between oppositely placed intact cycles alone would number at least
+$L-m-1>2m$.
+
+Move each split cycle to the side of its group's intact cycles. The
+change in the size of either side is at most $mL<L^2$. Both before
+and after the move the side sizes are multiples of $L^2$, initially
+because there are an even number of groups and the cut is balanced,
+and finally because groups are intact. Balance is therefore preserved.
+For every split cycle at least two crossing cycle edges disappear and
+at most one crossing edge between groups is added, through its sole
+port. All within-group edges now have both endpoints on the same side.
+Thus any split cycle would contradict minimality. Every minimum bisection
+uses whole groups, and the new minimum is exactly twice the old one.
+Double the threshold accordingly. The graph size $2NL^2$ is polynomial
+and the two parts certify the decision in polynomial time.
+\end{proof}

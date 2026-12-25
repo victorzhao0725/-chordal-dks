@@ -1,0 +1,16 @@
+\begin{tikzpicture}[x=1cm,y=1cm,
+  bag/.style={draw=ink,rounded corners=2pt,fill=ink!3,minimum width=2.4cm,
+      minimum height=7.5mm,inner sep=4pt},
+  central/.style={bag,fill=accent!8,draw=accent,line width=.8pt},
+  tree/.style={ink!85,line width=.75pt},
+  hit/.style={text=accent,font=\bfseries}]
+\node[central] (q) at (0,0) {$Q=\{a,b,c,d\}$};
+\node[bag] (x) at (-4.25,.64) {$\{a,b,x\}$};
+\node[bag] (y) at (4.25,.64) {$\{b,c,y\}$};
+\node[bag] (w) at (-4.25,-.64) {$\{a,w\}$};
+\node[bag] (z) at (4.25,-.64) {$\{d,z\}$};
+\draw[tree] (x.east)--(q.north west) node[midway,above,font=\small] {$a,b$};
+\draw[tree] (y.west)--(q.north east) node[midway,above,font=\small] {$b,c$};
+\draw[tree] (w.east)--(q.south west) node[midway,below,font=\small] {$a$};
+\draw[tree] (z.west)--(q.south east) node[midway,below,font=\small] {$d$};
+\end{tikzpicture}

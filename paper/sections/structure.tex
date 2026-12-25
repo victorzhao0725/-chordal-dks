@@ -1,0 +1,188 @@
+\section{Consequences of the trace bound}\label{sec:structure}
+
+\Cref{thm:unified} reduces the running time of our deterministic approximation
+scheme to a single combinatorial quantity: the maximum size $\Pi$ of the
+single-resolution trace nets $\net_{L,j_*}$. We now specialize this bound to
+three structural parameters---the packing exponent $D$, the local trace VC
+dimension $d$ (including all path and interval graphs), and the vertex leafage
+$\rho$---and thereby deduce \cref{thm:approx}.
+
+\begin{proposition}[Packing and dimension]\label[proposition]{prop:pack}
+For every input ordering, the packing exponent satisfies $D\le d$, and the
+graph time in \cref{thm:unified} is at most
+\[
+  2^{O((D+1)u\log(2u))}(n+2)^{O(1)} .
+\]
+\end{proposition}
+\begin{proof}
+If $d=0$, then no singleton can be shattered, so every bag $L$ has at most one
+distinct external trace and hence $D=0$. When $d\ge 1$, the explicit packing
+lemma proved in \cref{app:packing} yields
+$\lvert\net_{L,j}\rvert\le 2(4\mathrm{e}\,2^j)^d\le 2^{(j+5)d}$ for every
+maximal clique $L$ and resolution $j$, where $\mathrm{e}$ denotes the base of
+natural logarithms; thus $D\le d$ by \eqref{eq:D}. By definition,
+$\Pi\le 2^{D(j_*+5)}$ with $j_*\le 12\log U=O(\log(2u))$, and substituting this
+estimate into \eqref{eq:uniform} yields the stated running time.
+\end{proof}
+
+Notably, the gap between $D$ and $d$ can be arbitrarily large. To see this,
+start with a central clique of size $H=2^{2m}$ containing $m\ge 1$
+distinguished vertices, and for each of the $2^m$ subsets of these
+distinguished vertices attach a disjoint private clique of size $H$ whose
+neighbours in the centre are precisely that subset. The maximal cliques are the
+central clique together with each private clique augmented by its centre
+neighbours, so the $m$ distinguished vertices are shattered and $d\ge m$. Yet
+at every maximal clique $L$, the external traces vary on at most $m$
+coordinates inside a bag of size $\lvert L\rvert\ge H$, so the relative Hamming
+distance between any two distinct traces is at most $m/H$. Consequently, a net
+$\net_{L,j}$ can contain two distinct rows only once the resolution is fine
+enough that $H2^{-j}<m$, which forces $2^j>H/m\ge 2^m$. At every such
+resolution, the total number of distinct traces is already at most
+$2^m<2^j<2^{j+5}$; because the centre eventually does acquire more than one
+row, we obtain $D=1$ for every input ordering even as $d\ge m$ grows without
+bound. This separation reappears in \cref{sec:stars}, where hard star-tree
+instances already have $d=2$ while retaining $D=1$.
+
+\subsection{Paths and subtrees}
+
+A \emph{tree model} of a graph assigns each vertex $x$ a nonempty connected
+subtree $P_x$ of a finite host tree such that two vertices are adjacent if and
+only if their subtrees share a host vertex; by Gavril's theorem
+\cite{GavrilSubtrees}, these are precisely the chordal graphs. A \emph{path
+graph} is one admitting a tree model in which every $P_x$ is a simple path
+(possibly a single host vertex) \cite{RenzPaths,BalzottiPaths}. By the Helly
+property for subtrees of a tree, the subtrees $P_x$ for $x\in L$ in any maximal
+clique $L$ share a common host vertex $v$: indeed, rooting the host tree
+arbitrarily and choosing $v$ to be the deepest among the nearest-to-root
+vertices of $\{P_x\mid x\in L\}$, every other subtree $P_y$ ($y\in L$) meets
+the subtree achieving this depth and therefore contains $v$ on the path from
+its own nearest-to-root vertex to that intersection. By maximality of $L$, no
+outside vertex $z\notin L$ contains $v$ in $P_z$. Re-rooting the host tree at
+$v$ and letting $a_z$ denote the vertex of $P_z$ nearest to $v$ (the
+\emph{attachment vertex} of $z$), we obtain for every $z\notin L$ the
+equivalence
+\begin{equation}\label{eq:attachment}
+  x\in N(z)\cap L\quad\Longleftrightarrow\quad a_z\in P_x
+  \qquad(x\in L),
+\end{equation}
+because the unique path in the host tree from $v\in P_x$ to any intersection
+point of $P_x$ and $P_z$ must pass through $a_z$.
+
+\begin{lemma}[Three paths]\label[lemma]{lem:paths}
+Every path graph satisfies $d\le 2$.
+\end{lemma}
+\begin{proof}
+Suppose for contradiction that some maximal clique $L$ contains three paths
+$P_1,P_2,P_3$ shattered by $\tr_L$. Let $a_{12},a_{13},a_{23}$ be the
+attachment vertices witnessing the three traces that hit precisely the
+indicated pairs among $\{1,2,3\}$. These three vertices must be pairwise
+incomparable in the host tree rooted at $v$, because if one were an ancestor of
+another then \eqref{eq:attachment} would force their traces on $L$ to be nested
+by inclusion. On the other hand, any two of $\{a_{12},a_{13},a_{23}\}$ lie on a
+common path $P_i$ passing through $v$, and inside any single connected component
+of the host tree minus $v$ such a path follows a single ancestor chain. The
+three attachment vertices must therefore lie in three distinct components of
+the host tree minus $v$. Because a simple path through $v$ can leave $v$ along
+at most two branches, each path $P_i$ already exhausts both of its available
+directions from $v$ to reach its two pair witnesses. No branch leaving $v$ is
+therefore shared by all three paths, leaving $P_1\cap P_2\cap P_3=\{v\}$. By
+\eqref{eq:attachment}, an outside witness $a_{123}$ hitting all three paths
+would have to attach at $v$, contradicting the maximality of $L$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:approx}]
+In the exhaustive-enumeration regime ($u\ge n$ or $U\ge n$), both claimed
+bounds were already verified in \cref{sec:decomposition}. In the remaining case
+we have $u<n$ and $\Pi\le n$, so \eqref{eq:uniform} directly yields graph time
+$(n+2)^{O(u)}$. \Cref{prop:pack} supplies the second bound
+$2^{O((d+1)u\log(2u))}(n+2)^{O(1)}$, which by \cref{lem:paths} reduces to
+$2^{O(u\log(2u))}(n+2)^{O(1)}$ on every path graph. Because any collection of
+closed intervals can be represented as subpaths of the path formed by their
+ordered distinct endpoints, this EPTAS automatically covers all interval
+graphs. Throughout, the algorithm inspects only the input graph, budget, and
+precision, without requiring any tree or path model to be supplied.
+\end{proof}
+
+\begin{remark}[Examples of local dimension]\label[remark]{rem:examples}
+The claims on specific graph classes in \cref{sec:intro} follow directly from
+the definition of $\tr_L$. In a tree or block graph, distinct maximal cliques
+intersect in at most one vertex; if an outside vertex saw two vertices of a
+maximal clique $L$, the resulting triangle would extend to another maximal
+clique meeting $L$ in at least two vertices, a contradiction. Every external
+trace therefore has size at most one, so $d\le 1$. In a threshold graph,
+vertices carry real weights such that two distinct vertices are adjacent if and
+only if their weight sum reaches a fixed threshold; on any maximal clique $L$,
+the external traces are nested by the weights of the outside vertices and
+cannot realize both $10$ and $01$, so again $d\le 1$.
+
+In contrast, unit interval graphs already reach $d=2$. Take the seven unit
+closed intervals $I_t=[t/5,\,t/5+1]$ for $t\in\{-4,-2,0,2,4,6,8\}$. Then
+$L=\{I_0,I_2,I_4\}$ is a maximal clique, and on the pair $(I_0,I_2)$ the
+outside intervals $I_{-2},I_{-4},I_6,I_8$ realize the four patterns
+$11,10,01,00$, respectively. Combining this with \cref{lem:paths} gives $d=2$
+(this witnesses the parameter value only and does not imply hardness on
+interval graphs).
+\end{remark}
+
+Finally, the tree-model attachment equivalence \eqref{eq:attachment} also
+yields a direct packing bound in terms of the leaf count of individual
+subtrees, without passing through VC dimension. Following Chaplick and Stacho
+\cite{ChaplickStacho}, let $\rho=\max\{1,\mathrm{vl}(G)\}$, where the
+\emph{vertex leafage} $\mathrm{vl}(G)$ is the minimum, over all tree models of
+$G$, of the maximum number of leaves in any representing subtree $P_x$ (for
+counting terminals, we grant a singleton subtree one terminal). Notice that the
+total number of leaves of the host tree itself remains completely unrestricted.
+
+\begin{proposition}[Vertex leafage]\label[proposition]{prop:leafage}
+If $G$ admits a tree model in which every representing subtree has at most
+$\rho\ge 1$ leaves, then $\lvert\net_{L,j}\rvert\le 1+4\rho\,2^j$ for every
+maximal clique $L$ and every resolution $j$. Consequently, the graph time in
+\cref{thm:unified} is at most
+$2^{O(u(\log(2u)+\log(2\rho)))}(n+2)^{O(1)}$.
+\end{proposition}
+\begin{proof}
+Set $m=\lvert L\rvert$ and $\delta=2^{-j}$, and consider the attachment
+vertices in the host tree (rooted at $v$) of any family of external traces
+whose pairwise Hamming distances exceed $\delta m$. At most one trace in the
+family can have size at most $\delta m/2$ (two such traces would lie within
+Hamming distance $\delta m$ of one another). Discard that trace if it exists,
+and organize the remaining attachment vertices into a rooted forest by linking
+each vertex to its nearest strict ancestor among them, if any.
+
+We charge the size of this forest to the terminals of the subtrees
+$\{P_x\mid x\in L\}$. Every leaf of the forest charges every coordinate $x$ in
+its trace, generating strictly more than $\delta m/2$ charges. Every unary
+vertex (one with a single child in the forest) charges every coordinate $x$
+that belongs to its own trace but not to its child's trace; since the child's
+trace is contained in the parent's trace by \eqref{eq:attachment} and their
+Hamming distance exceeds $\delta m$, each unary vertex generates strictly more
+than $\delta m$ charges.
+
+Assign each charging vertex $y$ in this forest a host-tree region $R(y)$: if
+$y$ is a leaf, let $R(y)$ be the entire host subtree rooted at $y$; if $y$ is a
+unary vertex with unique forest child $w$, let $R(y)$ be the host subtree
+rooted at $y$ minus the host subtree rooted at $w$. For every charge issued by
+$y$ to a coordinate $x\in L$, follow $P_x$ downward from $y$ until reaching a
+terminal (leaf) of $P_x$. When $y$ is a leaf, this terminal necessarily lies in
+$R(y)$. When $y$ is unary with child $w$, the subtree $P_x$ contains $y$ but
+avoids $w$, so any downward path in $P_x$ starting at $y$ cannot enter the host
+subtree rooted at $w$; its terminal therefore also lies inside $R(y)$.
+
+We claim that the regions $R(y)$ over all leaves and unary vertices are
+pairwise disjoint. Indeed, if two charging vertices $y$ and $y'$ are
+incomparable in the forest, then their entire host subtrees are disjoint. If
+instead $y'$ is a proper descendant of $y$ in the forest, then $y$ cannot be a
+leaf and must be a unary vertex whose unique forest child $w$ is an ancestor of
+$y'$ (possibly $w=y'$); hence the host subtree rooted at $y'$ lies inside the
+host subtree rooted at $w$, which was excised from $R(y)$. Because each of the
+$m$ subtrees $P_x$ supplies at most $\rho$ terminals in total, letting $l$ be
+the number of leaves and $a$ the number of unary vertices in the forest gives
+$(l/2+a)\delta m\le\rho m$. Since a forest with $l$ leaves has at most $l$
+branching vertices (outdegree at least two), adding back the at most one
+discarded small trace bounds the original family size by
+\[
+  1+2l+a\le 1+4(l/2+a)\le 1+4\rho/\delta=1+4\rho\,2^j .
+\]
+Substituting $2^{j_*}\le U^{12}$ into \eqref{eq:uniform} yields the stated
+running time, without the algorithm ever needing to construct the tree model.
+\end{proof}

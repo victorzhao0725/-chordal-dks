@@ -1,0 +1,20 @@
+\section{Open questions}\label{sec:questions}
+
+The local dimension separates two exact regimes. At dimension one,
+every nonempty omitted set on a clique-tree separator has a single maximal
+representative up to twins. At dimension two, even a single centre with small
+contact sets
+can encode a bisection problem. The approximation scheme works across
+both regimes because it suffices to recover the effects of a sequence of
+choices on one bag at a time.
+
+The general scheme uses $O(u)$ trace symbols, each accompanied by
+$O(\log(2u))$ bits of numerical information. Can the dependence
+$2^{O(u\log(2u))}$ for path graphs be reduced to $2^{O(u)}$?
+The heavy-arm argument achieves this on the two bounded-degree star
+classes, but it uses the fact that every private vertex of an arm has
+the same neighbours in the centre. A second question is whether a
+different representation of boundary choices can reduce the exponent of
+$n$ below linear in $u$ on unrestricted chordal graphs. Finally, the
+table for the uniform scheme keeps whole collections of masks. Can one
+obtain its time bound with polynomial working space?

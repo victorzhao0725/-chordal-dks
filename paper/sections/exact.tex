@@ -1,0 +1,294 @@
+\section{Exact optimization at dimension one}\label{sec:exact}
+
+We now prove the algorithmic half of \cref{thm:boundary}. Because the condition
+$d\le 1$ is equivalent to the absence of any pair of vertices in any maximal
+clique realizing all four external patterns $11,10,01,00$, it can be tested in
+polynomial time by direct scanning. Throughout this section we assume that
+$d\le 1$, and after disposing of the elementary cases of
+\cref{sec:decomposition} we may further assume that $k>\omega$; in particular,
+no feasible $k$-subset is a clique, so every feasible solution contains at
+least one nonadjacent pair.
+
+To see what obstructs standard dynamic programming on a clique tree when
+$\omega=\Theta(n)$, observe that an unrestricted recurrence faces two
+exponential bottlenecks at every bag: enumerating the $2^{\lvert S_i\rvert}$
+possible subsets selected on the parent separator $S_i$, and enumerating the
+$2^{\lvert Q_i\rvert}$ subsets selected among the vertices $Q_i$ newly
+introduced at that bag. When $d\le 1$, the missing four-pattern breaks both
+bottlenecks simultaneously in two orthogonal ways. On every tree-edge
+separator, it forces the vertices \emph{omitted} by a canonical optimum to form
+a chain under closed-neighbourhood inclusion, cutting the separator state space
+to at most $\lvert S_i\rvert+1$ masks (\cref{lem:chainmask}). Inside every
+nonroot bag, it forces the external neighbourhoods of the newly introduced
+vertices to form a laminar family, replacing subset enumeration over $Q_i$ with
+a bottom-up dynamic program over a forest of twin groups
+(Subsection~8.3).
+
+\subsection{Which vertices can be omitted together?}
+
+To fix a canonical optimum with strong structural monotonicity, choose an
+optimal $k$-subset $S^\circ$ that maximizes the secondary objective
+$\sum_{x\in S^\circ}\deg_G(x)$. Partition the vertices into classes of
+\emph{true twins} (vertices with identical closed neighbourhoods) and, within
+each class, replace the chosen members of $S^\circ$ by the prefix of the same
+size in input order; because permuting true twins is an automorphism of $G$,
+this preserves both the induced edge count and the degree sum. The resulting
+canonical optimum $S^\circ$ obeys the closed-neighbourhood monotonicity
+\begin{equation}\label{eq:dominance}
+  x\in S^\circ,\quad N[x]\subsetneq N[y]
+  \quad\Longrightarrow\quad y\in S^\circ .
+\end{equation}
+Indeed, if $x\in S^\circ$ and $y\notin S^\circ$ satisfied
+$N[x]\subsetneq N[y]$, then every selected neighbour of $x$ would also be
+adjacent to $y$, so replacing $x$ by $y$ would lose no induced edges while
+strictly increasing $\sum_{v\in S^\circ}\deg_G(v)$, contradicting our choice of
+$S^\circ$.
+
+\begin{lemma}[Dominating edges]\label[lemma]{lem:dominating}
+If $xy\in E(G)$ is a dominating edge, meaning that $N[x]\cup N[y]=V$, then at
+least one of $x$ or $y$ belongs to $S^\circ$.
+\end{lemma}
+\begin{proof}
+Set $D_x=V\setminus N[x]$ and $D_y=V\setminus N[y]$. Because
+$N[x]\cup N[y]=V$, these two sets are disjoint, with $D_x\subseteq N(y)$ and
+$D_y\subseteq N(x)$. Moreover, no edge of $G$ can join a vertex $a\in D_y$ to a
+vertex $b\in D_x$, for otherwise the vertices $x,a,b,y,x$ would induce a
+chordless four-cycle (since $xb\notin E(G)$ and $ya\notin E(G)$), contradicting
+chordality. For any $a\in D_y$, avoiding $D_x$ implies that
+$N[a]\subseteq N[x]$, and the inclusion is strict because
+$y\in N[x]\setminus N[a]$. Interchanging the roles of $x$ and $y$ likewise
+gives $N[b]\subsetneq N[y]$ for every $b\in D_x$.
+
+Suppose for contradiction that neither $x$ nor $y$ belongs to $S^\circ$. By
+\eqref{eq:dominance}, $S^\circ$ must then omit all of $D_x\cup D_y$, so every
+vertex of $S^\circ$ lies in $N(x)\cap N(y)$ and is in particular adjacent to
+$x$. Since $k>\omega$, the set $S^\circ$ is not a clique and therefore contains
+a vertex $u$ incident to at least one missing edge inside $S^\circ$. Thus $u$
+has at most $k-2$ neighbours in $S^\circ$, whereas replacing $u$ by $x$ adds
+$k-1$ edges to $S^\circ\setminus\{u\}$ and strictly increases the score, a
+contradiction.
+\end{proof}
+
+\begin{lemma}[Separator dictionary]\label[lemma]{lem:chainmask}
+For any edge of the clique tree with separator $S=L_1\cap L_2$, one can compute
+in polynomial time a family $\mathcal M(S)\subseteq 2^S$ of size
+$\lvert\mathcal M(S)\rvert\le\lvert S\rvert+1$ such that
+$S^\circ\cap S\in\mathcal M(S)$.
+\end{lemma}
+\begin{proof}
+Consider any two distinct vertices $x$ and $y$ in $S$, and focus on the
+incident maximal clique $L_1$. By maximality of $L_2$, there exists a vertex in
+$L_2\setminus L_1$, which lies outside $L_1$ and sees both $x$ and $y$; this
+provides an outside $11$ witness for $\{x,y\}$ on $L_1$. If $N[x]$ and $N[y]$
+were incomparable, then $N[x]\setminus N[y]$ and $N[y]\setminus N[x]$ would
+both be nonempty; because every vertex of the clique $L_1$ lies in
+$N[x]\cap N[y]$, these two differences would supply outside $10$ and $01$
+witnesses on $L_1$. Since $d\le 1$, the pair $\{x,y\}$ cannot also have an
+outside $00$ witness, and it has no $00$ witness inside $L_1$ either. Hence
+$N[x]\cup N[y]=V$, making $xy$ a dominating edge, so \cref{lem:dominating}
+forbids $S^\circ$ from omitting both $x$ and $y$. It follows that the omitted
+vertices $S\setminus S^\circ$ are pairwise comparable and therefore form a
+chain under inclusion of closed neighbourhoods.
+
+When $S\setminus S^\circ$ is nonempty, choose a vertex $x\in S\setminus S^\circ$
+whose closed neighbourhood $N[x]$ is largest among all omitted vertices in $S$,
+and among true twins of $x$ in $S\setminus S^\circ$ take the one with smallest
+identifier $\id(x)$. We claim that the entire omitted subset $S\setminus S^\circ$
+equals
+\begin{equation}\label{eq:mask}
+  \{v\in S\mid N[v]\subsetneq N[x]\}
+  \ \cup\
+  \{v\in S\mid N[v]=N[x],\,\id(v)\ge\id(x)\}.
+\end{equation}
+The forward containment holds because $S\setminus S^\circ$ is a chain and $x$
+was chosen to maximize $N[x]$ and then minimize $\id(x)$ within its twin class.
+Conversely, \eqref{eq:dominance} forbids any $v\in S^\circ$ from satisfying
+$N[v]\subsetneq N[x]$ while $x\notin S^\circ$, and our true-twin prefix
+convention forbids any $v\in S^\circ$ with $N[v]=N[x]$ and
+$\id(v)\ge\id(x)$. Forming $\mathcal M(S)$ by listing the complements in $S$ of
+\eqref{eq:mask} for all $x\in S$, together with $S$ itself (for the case
+$S\subseteq S^\circ$), produces at most $\lvert S\rvert+1$ masks and contains
+$S^\circ\cap S$, including in the degenerate case $S=\varnothing$.
+\end{proof}
+
+\subsection{Tables on the clique tree}
+
+If the clique tree consists of a single bag, the instance is already covered by
+the elementary case $k\le\omega$. Otherwise, root the tree at a \emph{leaf}
+node $0$; this choice ensures that every nonroot bag has a parent bag providing
+a common $00$ witness in Subsection~8.3, while the root itself has only a
+single child and can be handled directly in Subsection~8.4. For each nonroot
+bag $L_i$, define its parent separator $S_i=L_i\cap L_{\mathrm{parent}(i)}$ and
+its newly introduced vertex set $Q_i=L_i\setminus S_i$. Assigning every vertex
+of $G$ to the highest bag in which it occurs identifies $Q_i$ precisely as the
+set of vertices introduced at node $i$. Let $I_i$ denote the union of $Q_u$
+over all nodes $u$ in the rooted subtree of $i$.
+
+For each nonroot node $i$, each separator mask $A\in\mathcal M(S_i)$, and each
+budget $0\le h\le\min(k,\lvert I_i\rvert)$, the dynamic-programming entry
+$\trans_i[A,h]$ stores the maximum value of $\Phi(X;A)$ over all $h$-subsets
+$X\subseteq I_i$ generated by the restricted bag transitions defined in
+Subsection~8.3. Note that the table is only required to preserve the global
+canonical optimum $S^\circ$; it does not need to capture an unrestricted
+optimal extension for every non-canonical mask $A\in\mathcal M(S_i)$.
+
+When a subset $T_i\subseteq Q_i$ is selected at node $i$, each child $j$ of $i$
+receives the projected separator mask
+\begin{equation}\label{eq:projection}
+  A_j=(A\cup T_i)\cap S_j,
+\end{equation}
+and the table updates according to the recurrence
+\begin{equation}\label{eq:exactrec}
+  \trans_i[A,h]\gets
+  \max\left\{\trans_i[A,h],\,
+        C(\lvert T_i\rvert)+\lvert A\rvert\,\lvert T_i\rvert
+        +\sum_j\trans_j[A_j,h_j]\right\},
+  \qquad h=\lvert T_i\rvert+\sum_j h_j .
+\end{equation}
+Any transition producing a mask $A_j\notin\mathcal M(S_j)$, an out-of-range
+count, or an infeasible child entry is discarded. Because every vertex subtree
+$T_x$ is connected, any neighbour of $I_j$ outside $I_j$ must lie in $S_j$,
+distinct child interiors $I_j$ are pairwise disjoint and nonadjacent, and
+every vertex of $T_i$ is adjacent to every vertex of $A$ inside the clique
+$L_i$. Every induced edge is therefore accounted for exactly once: at the
+deeper introduction bag of its two endpoints, or within their common
+introduction bag.
+
+\subsection{Implementing a bag without enumerating its subsets}
+
+Fix a nonroot bag $L_i$ and a separator mask $A\in\mathcal M(S_i)$. For each
+introduced vertex $v\in Q_i$, define its external neighbourhood
+$X_v=N[v]\setminus L_i$. Because $L_{\mathrm{parent}(i)}$ is a maximal clique
+distinct from $L_i$, the difference $L_{\mathrm{parent}(i)}\setminus L_i$ is
+nonempty; moreover, the occurrence subtrees of vertices in
+$L_{\mathrm{parent}(i)}\setminus L_i$ and vertices in $Q_i$ lie on opposite
+sides of the parent tree edge, so no vertex of
+$L_{\mathrm{parent}(i)}\setminus L_i$ is adjacent to any vertex of $Q_i$. This
+gives a common outside $00$ witness on $L_i$ for \emph{every} pair of vertices
+in $Q_i$. Consequently, if two nonempty sets $X_v$ and $X_{v'}$ intersected
+while being incomparable, then vertices in the intersection
+$X_v\cap X_{v'}$ and the two differences $X_v\setminus X_{v'}$ and
+$X_{v'}\setminus X_v$ would supply outside witnesses for the patterns
+$11,10,01$ on $L_i$, shattering $\{v,v'\}$ together with the
+parent-side $00$ witness and contradicting $d\le 1$. The nonempty sets
+$\{X_v\mid v\in Q_i,\,X_v\ne\varnothing\}$ therefore form a \emph{laminar
+family}.
+
+Merge vertices of $Q_i$ having identical nonempty sets $X_v$ into groups; since
+$N[v]=L_i\cup X_v$, every group consists of true twins in $G$, and we order the
+vertices inside each group by increasing identifier. Organize these groups into
+a rooted forest by making each group a child of its unique least strict
+superset (if one exists) and attaching all maximal groups to a dummy root. The
+vertices of $Q_i$ with $X_v=\varnothing$ see no vertex outside $L_i$ and cannot
+be placed inside this forest (because the empty set lies below every disjoint
+branch); we instead keep them in a separate count block $Z$ handled at the
+dummy root. By \eqref{eq:dominance} and the true-twin prefix order of
+$S^\circ$, along every root-to-leaf path of groups in this forest, the vertices
+selected by $S^\circ$ form a prefix, read from the dummy root downward and in
+identifier order within each group.
+
+To attach the dynamic-programming tables of the original tree children $j$ of
+node $i$ to this group forest, pick an arbitrary vertex $z\in Q_j$ for each
+child $j$ (nonempty by maximality of $L_j$). We claim that for every
+$v\in Q_i$,
+\begin{equation}\label{eq:attach}
+  v\in S_j\quad\Longleftrightarrow\quad z\in X_v .
+\end{equation}
+In the forward direction, $v\in S_j\subseteq L_j$ and $z\in Q_j\subseteq L_j$
+occur together in $L_j$ with $z\notin L_i$, so $z\in X_v$. Conversely, because
+$z$ occurs only inside the subtree of $j$ and not in $L_i$, any bag shared by
+$v$ and $z$ lies in that subtree; since $v\in L_i$, connectedness of $T_v$
+forces $v\in L_j$ and hence $v\in L_i\cap L_j=S_j$. By laminarity, all groups
+whose common set contains $z$ are nested and therefore form a contiguous path
+from the dummy root down to a single deepest group. Attach the child table
+$\trans_j$ to that deepest group, or to the dummy root if no group contains
+$z$; notice that these attachments depend only on $G$ and are independent of
+the mask $A$.
+
+We now evaluate \eqref{eq:exactrec} by dynamic programming bottom up over the
+group forest, deferring the clique contribution $C(\lvert T_i\rvert)
++\lvert A\rvert\,\lvert T_i\rvert$ inside $L_i$ until the dummy root. For each
+group $P$, let $m_P$ be the total number of vertices in its strict ancestor
+groups, and let $l\in\{0,\ldots,m_P\}$ record the length of the selected prefix
+in those ancestors. Define $F_P(l,g,h')$ to be the maximum sum of scores from
+all original children attached inside the group subtree rooted at $P$, using
+$g$ selected vertices of $Q_i$ inside that group subtree and $h'$ selected
+vertices inside the attached original child interiors. Compute $F_P$ bottom up
+via four rules:
+\begin{enumerate}
+\item If $l<m_P$, the path-prefix condition forbids selecting any vertex in
+$P$, so take $t=0$. Otherwise ($l=m_P$), try every $0\le t\le\lvert P\rvert$ by
+selecting the first $t$ vertices of $P$ in identifier order. Together, the
+ancestor prefix and the current prefix determine a concrete set $W$ of $l+t$
+vertices.
+\item Initialize a two-dimensional table with value zero at $(t,0)$ and
+$-\infty$ elsewhere. For each original tree child $j$ attached at $P$, form the
+projected mask $A_j=(A\cup W)\cap S_j$; by \eqref{eq:attach}, $S_j\cap Q_i$ is
+precisely the union of $P$ and its ancestor groups, so for the fixed parent
+mask $A$ the prefix $W$ determines $A_j=(A\cap S_j)\,\dot\cup\,(W\cap S_j)$. If
+$A_j\notin\mathcal M(S_j)$, invalidate this choice of $t$; otherwise convolve
+the two-dimensional table with the curve $(0,h_j)\mapsto\trans_j[A_j,h_j]$.
+\item For each child group $P'$ of $P$ in the group forest, convolve the
+current table with $(g',h'')\mapsto F_{P'}(l+t,g',h'')$, adding the two count
+coordinates separately. After processing all attached children and child
+groups, set $F_P(l,g,h')$ to the pointwise maximum over all valid choices of
+$t$.
+\item Apply the same procedure at the dummy root with $l=t=0$ (where
+$W=\varnothing$ and $S_j\cap Q_i=\varnothing$, so any child $j$ attached there
+receives $A_j=A\cap S_j$), and finally
+convolve the result with the zero-valued curve $(z,0)$ for
+$0\le z\le\lvert Z\rvert$ (corresponding to choosing the first $z$ vertices of
+the empty-set block $Z$). For every finite entry at $(g,h')$, add the deferred
+clique score $C(g)+\lvert A\rvert g$ and update $\trans_i[A,g+h']$.
+\end{enumerate}
+Throughout, any cell whose counts fall outside their valid ranges or satisfy
+$g+h'>k$ is discarded, and unfilled cells start at $-\infty$. Because the
+transitions combine children sequentially by max-plus convolution rather than
+enumerating products of child budget ranges, this exactly implements
+\eqref{eq:exactrec} under the path-prefix restrictions.
+
+\subsection{The root and correctness}
+
+Because the root bag $L_0$ has no parent bag, it lacks a parent-side $00$
+witness and the preceding laminar structure need not hold inside $L_0$.
+However, our choice of a \emph{leaf} root ensures that $0$ has only a single
+child $j$ in the clique tree, so every vertex of $L_0\setminus S_j$ is private
+to $L_0$ and has no neighbours outside $L_0$. The final answer is therefore
+given directly by
+\begin{equation}\label{eq:root}
+  \max_{\substack{A\in\mathcal M(S_j)\\0\le p\le\lvert L_0\setminus S_j\rvert}}
+  \left\{ C(\lvert A\rvert+p)+\trans_j[A,k-\lvert A\rvert-p]\right\},
+\end{equation}
+selecting any $p$ private vertices of $L_0\setminus S_j$ and skipping any
+choice where $k-\lvert A\rvert-p$ is out of range or $\trans_j$ is $-\infty$.
+
+Correctness follows by two straightforward inductions. First, induction bottom
+up on the group forest at each nonroot bag, followed by induction bottom up on
+the clique tree, shows that every finite table entry is realized by an actual
+vertex subset of the claimed cardinality: for fixed $A$, a group prefix
+uniquely fixes every attached child's mask (with $A_j=A\cap S_j$ at the dummy
+root), distinct subgroups contribute disjoint vertices of
+$Q_i$, and child scores combine according to \eqref{eq:exactrec}, so the value
+in \eqref{eq:root} is achieved by a feasible $k$-subset and is at most $\opt$.
+Conversely, every separator mask induced by the canonical optimum $S^\circ$
+belongs to $\mathcal M(S_i)$ by \cref{lem:chainmask}, its restriction to each
+group path in $Q_i$ obeys the prefix rule by \eqref{eq:dominance} and twin
+ordering, and its counts form a valid sequence of splits at every convolution.
+Thus the root value \eqref{eq:root} is at least $\opt$ and therefore equals
+$\opt$. Storing the maximizing splits and prefix lengths recovers an optimal
+$k$-subset by collecting the chosen vertices at their unique introduction bags.
+
+To establish an explicit coarse complexity bound, write $n_0=n+2$. Across the
+clique tree there are at most $n_0^2$ bag--mask pairs $(i,A)$. For each pair,
+the group forest has $O(n_0)$ groups and child attachments, each group
+considers at most $n_0$ values of $l$ and at most $n_0$ values of $t$, and each
+$(l,t)$ choice performs $O(n_0)$ two-dimensional convolutions; a naive
+convolution over two budgets in $\{0,\ldots,k\}$ scans at most $n_0^4$ pairs of
+cells. Constructing the forests, projecting masks, and scanning the
+dictionaries linearly all fit well within this bound. Consequently,
+$O(n_0^{10})$ elementary operations on $O(\log n_0)$-bit words suffice,
+yielding polynomial bit time and space even when retaining all intermediate
+tables for solution recovery. This completes the
+algorithmic half of \cref{thm:boundary}. Finally, observe that $D=0$ implies
+every finest net $\net_{L,j_{\mathrm{end}}}$ contains at most one trace, so
+$d=0$ and the exact algorithm applies in that case as well.

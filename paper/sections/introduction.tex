@@ -1,0 +1,228 @@
+\section{Introduction}\label{sec:intro}
+
+A clique separator can be a particularly expensive place to make a decision.
+Every set of $t$ vertices in the separator contributes the same $\binom t2$
+edges internally. Outside it, the choice of a single vertex can change the
+score in many components at once. This is the issue we study for \dks.
+Given a simple undirected graph $G=(V,E(G))$ on $n$ vertices and an integer
+$0\le k\le n$, the problem asks for a set $S\subseteq V$ with $|S|=k$
+maximizing
+\[
+               e(S)=\bigl|\{xy\in E(G):x,y\in S\}\bigr|.
+\]
+Write $\opt$ for this maximum. All graphs in our algorithms are unweighted
+and given explicitly. A graph is \emph{chordal} if every cycle of length at
+least four has a chord. Its maximal cliques can be arranged in a tree so that
+the bags containing any fixed vertex form a connected subtree.
+
+\begin{figure}[ht]
+\centering
+\input{figures/overlap}
+\caption{A clique tree. Each box lists a maximal clique. Edge labels give
+the intersections of consecutive bags. Two vertices of the graph are adjacent
+exactly when they occur together in a box. For example, $b$ sees both $x$
+and $y$, while $x$ and $y$ do not see one another.}
+\label{fig:overlap}
+\end{figure}
+
+In \cref{fig:overlap}, fix $x$ and $y$ and allow one more vertex from $Q$.
+The four choices $a,b,c,d$ yield $1,2,1,0$ edges, respectively. The best
+choice changes to $a$ if $w$ replaces $y$. Even the two leaves on the top
+line have a common vertex. An algorithm that solves the branches separately
+must reconcile their preferences over the \emph{same} central vertices.
+
+For each maximal clique $L$ define the family of \emph{external traces}
+\[
+  \tr_L=\{N(z)\cap L:z\in V\setminus L\},
+  \qquad d=\max_L\vc(\tr_L).
+\]
+Here $N(z)$ is the open neighbourhood. A family shatters $X\subseteq L$ if
+its restrictions to $X$ give all $2^{|X|}$ subsets, and its VC dimension
+is the largest size of a shattered set. Empty families and empty maxima
+have value zero. For example, the vertices $x,w,y,z$ in \cref{fig:overlap}
+realize the four patterns $11,10,01,00$ on $(a,b)$. Only outside vertices
+are witnesses. The parameter measures variation locally, at each original
+maximal clique.
+
+\subsection{Results}
+
+Let $\eps=p/q\in(0,1)$ be given in binary, $u=\lceil q/p\rceil$,
+and $B_\eps$ the combined encoding length of $p,q$. All logarithms are
+to base two. We charge $\costeps$ bit operations for processing the
+precision, in addition to the graph time stated below. A polynomial-time
+approximation scheme (PTAS) is polynomial for each fixed $\eps$. In an
+efficient PTAS (EPTAS) the exponent of the input size is independent of
+$\eps$. A fully polynomial scheme (FPTAS) must also have polynomial
+dependence on $1/\eps$.
+
+\begin{theorem}[Approximation]\label{thm:approx}
+On every chordal graph, including disconnected graphs, a deterministic
+algorithm returns $k$ distinct vertices $S$ satisfying
+\begin{equation}\label{eq:guarantee}
+ e(S)\ge (1-1/u)\opt\ge(1-\eps)\opt .
+\end{equation}
+Its graph time is bounded both by $(n+2)^{O(u)}$ and by
+$2^{O((d+1)u\log(2u))}(n+2)^{O(1)}$ bit operations.
+In particular it gives an EPTAS on intersection graphs of paths in a tree,
+including interval graphs. The input need only contain the graph, the
+budget and the precision.
+\end{theorem}
+
+Both bounds follow from a single estimate governed by the size of a
+single-resolution covering net of external traces. The algorithm constructs
+this net directly by a greedy rule at each maximal clique, without knowing
+$d$ or any tree model; the resulting net size determines the running time
+and can remain small even when $d$ is large. A second consequence concerns
+vertex leafage: if $G$ admits a tree model in which every representing
+subtree has at most $\rho\ge 1$ leaves, the same algorithm runs in
+$2^{O(u(\log(2u)+\log(2\rho)))}(n+2)^{O(1)}$ graph time
+(\cref{prop:leafage}).
+
+\begin{theorem}[Exact boundary]\label{thm:boundary}
+For $d\le1$, an optimal set can be found in polynomial time. For $d=2$,
+deciding whether $\opt$ reaches a given integer threshold is NP-complete,
+even for intersection graphs of directed paths on an oriented star with
+the paths supplied.
+\end{theorem}
+
+The tractable regime $d\le 1$ includes trees, block graphs, and threshold
+graphs, whereas unit (and general) interval graphs already reach $d=2$
+(\cref{rem:examples}).
+
+The hard side has a more precise description. Suppose the graph has a
+clique tree that is a star with centre $Q$. Call a leaf an \emph{arm}
+and its intersection with $Q$ its \emph{contact set}. Let $a$ bound the
+number of contacts of an arm, and $c$ the number of arms containing a
+given centre vertex. A graph qualifies if it has at least one such tree.
+
+\begin{theorem}[Contact degrees]\label{thm:degrees}
+Fix nonnegative integer bounds $(a,c)$. Exact optimization is polynomial
+if $\min(a,c)\le1$ or $\max(a,c)\le2$. For every other pair the decision
+problem is NP-complete. The two minimal hard pairs $(2,3)$ and $(3,2)$
+already suffice with equally many private vertices in each arm and $d=2$.
+For either pair the problem admits a deterministic EPTAS with graph time
+$2^{O(u)}(n+2)^{O(1)}$, and has no FPTAS unless $\pclass=\np$. Both the
+exact algorithm and the approximation scheme require only the graph and
+the budget (together with the precision for the latter), with no star
+clique-tree representation supplied.
+\end{theorem}
+
+Among star clique trees, every instance with $\min(a,c)\le 1$ satisfies
+$d\le 1$, whereas $(a,c)=(2,2)$ already reaches $d=2$
+(\cref{fig:overlap} and \cref{sec:star-rep}) while remaining
+polynomially solvable under \cref{thm:degrees}.
+
+\subsection{How the proofs work}
+
+Our approximation scheme is completely deterministic and uses no random
+choices; all probabilistic arguments appear solely in the analysis. The
+starting point is an asymmetry at any clique separator $Q$. Once the selections
+below $Q$ are fixed, picking a prescribed number $t$ of vertices from $Q$ is
+immediate: every $t$-subset induces the same $\binom{t}{2}$ internal edges, so
+one takes the $t$ vertices of $Q$ with the largest number of neighbours in the
+rest of the solution. Conversely, the optimal choices inside the child subtrees
+depend on which vertices of $Q$ are picked. To break this circularity, the
+dynamic program passes each child subproblem an approximate boundary mask
+describing earlier choices, combines the resulting child curves by max-plus
+convolution (allowing winning child budgets to differ from any reference
+split), and only then ranks $Q$ \emph{exactly} against the actual returned
+child sets and recomputes the true induced score in $G$.
+
+Before running the dynamic program, we normalize the scale of the instance
+(\cref{sec:decomposition}). We guess $g=\opt$ and freeze every maximal clique
+larger than $M=\min\{\omega,1+\lfloor 4g/k\rfloor\}$, where $\omega$ is the
+clique number of $G$. A short exchange argument shows that every optimum
+contains the frozen set $F$, so every bag containing a free vertex has size at
+most $M$, while for $M\ge 2$ the unit $\Lambda=kM/U=O(\opt/U)$ accounts for all
+additive losses (with $U=\Theta(u)$ a power of two). For any prescribed
+selection, \cref{lem:balance} guarantees a balanced pivot decomposition in
+which every active cluster $K$ has at most two boundary bags
+($\lvert\bd K\rvert\le 2$) and its mass $B$---free budget plus frozen
+tokens---at least halves every two steps; the dynamic program enumerates
+permitted pivots and balance-obeying child budgets within each state.
+
+The mass $B$ partitions subproblems into four regimes. At \emph{high} nodes
+($B>UM$), we select the entire eligible pivot set $Q$ while keeping the nominal
+child budgets. Mass halving caps the total excess across all high nodes at
+$4k/U$, which is trimmed back to $k$ at the end by deleting minimum-degree
+vertices; moreover, every cluster exiting the high range has a completely
+determined exterior, since all free vertices on its boundary have already been
+chosen. Below the high range, the proof separates an existential
+\emph{comparison tree} (\cref{sec:comparison}) from the deterministic dynamic
+program (\cref{sec:catalogue,sec:algorithm}). At each nonterminal node of a
+\emph{medium} ($M<B\le UM$) or \emph{small} ($B\le M$) segment, the comparison
+tree inspects an optimal extension $A\dot\cup R$ (with $A\subseteq Q$ and
+remainder $R$ in the children) and replaces the exact ranking
+of $Q$ by an approximate ranking built from rounded ancestor contributions and
+a short weighted sample of $R$. To bound the single-pivot loss
+(\cref{lem:sample}, proved in \cref{app:sampling}), strict single-vertex
+exchanges control an active forest of nonanchor marks (including any frozen
+ancestors); we cut each active chain's marks of $R$ at square-spaced positions
+and independently sample a uniform position inside each piece, then convert the
+resulting variance bound into a loss bound via a one-sided fourth-moment
+estimate. At \emph{light terminals} ($B\le M/U$), the comparison tree scores
+only exterior edges so tie-flips cannot cause unbudgeted internal losses,
+whereas the algorithm always keeps all induced edges.
+
+To keep the sample count per root-to-leaf path linear in $U$, we increase the
+sampling scale \emph{relative to the rounded mass} with depth. The resulting
+depth factor in the level-wise medium loss bound is absorbed by a simultaneous
+exchange argument (\cref{lem:pairing}): moving equal-sized groups in opposite
+directions between pairs of disjoint subproblems at the same depth exploits the
+strict convexity of $\binom{t}{2}$ to cap the squared mistake counts. In a
+small segment, the mistake count already decays with the local mass, so each
+small segment is analyzed independently and uniformly over all allowed static
+exteriors (\cref{lem:small}).
+
+To derandomize this witness (\cref{sec:catalogue,sec:algorithm}), note that a
+descendant cluster feels earlier choices inside its segment only through their
+restrictions to its at most two boundary bags. Fix a maximal clique $L$ and a
+boundary block $Y\subseteq L$. Every step of a comparison history reduces on
+$Y$ to three kinds of subsets, each given by $L$, $\varnothing$, or an external
+trace in $\tr_L$: bag intersections for eligibility, neighbourhoods of sampled
+remainder vertices, and degree thresholds for earlier selected cliques $A_h$.
+Here chordality is decisive: because $A_h$ is a clique, the closed-neighbourhood
+traces $N[z]\cap L$ for $z\in A_h$ form a nested chain (two incomparable traces
+would induce a chordless four-cycle), so testing
+$\lvert N[x]\cap A_h\rvert\ge\theta$ on $Y$ requires only a single trace from
+the chain; on currently eligible vertices (which are disjoint from $A_h$), this
+agrees with the open-neighbourhood degree. Crucially, these threshold tests
+encode $A_h$ directly from $G$ rather than from earlier decoded masks, so
+decoding errors never cascade. Replacing each outside trace by its nearest
+representative in a single precomputed covering net on $L$ yields a
+path-independent catalogue matching every target mask induced by a comparison
+history up to a negligible coordinate error (\cref{lem:catalogue}). The dynamic
+program guesses one tuple of catalogue masks per boundary class of children,
+convolves child curves, and ranks $Q$ exactly against the winning child union.
+Memoizing within each segment prevents catalogue sizes from multiplying across
+depths, while a medium-to-small transition resets the static exterior from the
+guessed boundary masks via \eqref{eq:restart} and starts a fresh small table,
+capping the nesting depth of segment tables at two. Bounding the net size via
+Haussler's packing lemma (\cref{app:packing}) and a subtree-leafage charging
+argument (\cref{sec:structure}) yields \cref{thm:approx}.
+
+The same overlap that complicates the approximation also explains the exact
+boundary. On a clique-tree edge, an outside vertex witnesses joint adjacency to
+every pair in the separator. At dimension one this forces the omissions of a
+canonical optimum into a short dictionary. On a star, sufficiently large
+private cliques turn the choice of active arms into a minimum-union problem on
+their contacts. Specifically, assume $d\le 1$ and $k>\omega$: on the
+intersection of adjacent bags of a clique tree, any pair with incomparable
+closed neighbourhoods forms a dominating edge, so a canonical optimum cannot
+omit both endpoints (\cref{lem:dominating}). Its omitted vertices on each
+tree-edge separator therefore form a chain under closed-neighbourhood inclusion,
+while rooting the clique tree at a leaf makes the external neighbourhoods newly
+introduced at every other bag laminar and solvable by a bottom-up dynamic
+program over twin groups (\cref{sec:exact}). On star clique trees
+(\cref{sec:stars}), contact graphs with $\min(a,c)\le 1$ or $\max(a,c)\le 2$
+decompose into trees and cycles and are solved exactly by dynamic programming.
+At the minimal hard pairs $(2,3)$ and $(3,2)$, equal private cliques of size
+twice the centre reduce \dks{} to minimizing the contact union of a prescribed
+number of arms (\cref{lem:union}), encoding cubic minimum bisection either
+directly or through its vertex--edge incidence graph (the latter realized by
+directed paths on an oriented star) while keeping $d=2$; yet for any fixed
+bound on either contact degree the problem still admits a
+$2^{O(u)}(n+2)^{O(1)}$ approximation scheme (\cref{sec:fast} and
+\cref{cor:min-ac}). We prove the approximation results in
+\cref{sec:background,sec:decomposition,sec:comparison,sec:catalogue,sec:algorithm,sec:structure}
+and the exact and hardness results in \cref{sec:exact,sec:stars}.

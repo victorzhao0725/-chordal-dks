@@ -1,0 +1,89 @@
+\section{A packing bound with explicit constants}\label[appendix]{app:packing}
+\markboth{B\quad Packing bound}{}
+
+For completeness, we record a self-contained proof of Haussler's packing lemma
+\cite{Haussler} with explicit constants, following the weighted unit-distance
+argument of Chazelle \cite{MatousekDiscrepancy}. Sampling coordinates
+\emph{with replacement} allows the sample size $s$ to exceed the ambient
+dimension $m$ cleanly without any case split.
+
+\begin{lemma}\label[lemma]{lem:haussler}
+Let $\mathcal V$ be a family of $N$ distinct binary rows of length $m\ge 1$
+whose VC dimension is at most $d\ge 1$. If every two distinct rows in
+$\mathcal V$ have Hamming distance strictly greater than $m2^{-j}$ for an
+integer $j\ge 0$, then $N\le 2(4\mathrm{e}\,2^j)^d$.
+\end{lemma}
+\begin{proof}
+For any binary family $\mathcal W$ of length $s$ and VC dimension at most $d$,
+write $E_1(\mathcal W)$ for the number of unordered pairs in $\mathcal W$ at
+Hamming distance one (its \emph{unit edges}). We first establish both the
+Sauer--Shelah bound and the unit-edge density bound:
+\begin{equation}\label{eq:unit}
+  \lvert\mathcal W\rvert\le\sum_{i=0}^d\binom{s}{i},\qquad
+  E_1(\mathcal W)\le d\lvert\mathcal W\rvert .
+\end{equation}
+Both inequalities are immediate when $\mathcal W$ is empty, when $s=0$, or when
+$d=0$ (since VC dimension zero permits at most one distinct row). For the
+inductive step, split $\mathcal W$ according to the value of the last bit,
+erase that coordinate, and let $U_0$ and $I_0$ denote the union and
+intersection of the two resulting families of length $s-1$. Their VC dimensions
+are at most $d$ and $d-1$, respectively, because any coordinate set shattered
+by $I_0$ can be extended by the erased last bit to a shattered set of
+$\mathcal W$; moreover, $\lvert\mathcal W\rvert=\lvert U_0\rvert+\lvert I_0\rvert$.
+The first inequality in \eqref{eq:unit} then follows by induction and Pascal's
+identity. For the second, any unit edge differing in the first $s-1$
+coordinates that appears on both sides of the split is counted in both
+$E_1(U_0)$ and $E_1(I_0)$, any such edge appearing on only one side is counted
+in $E_1(U_0)$, and there are exactly $\lvert I_0\rvert$ unit edges differing in
+the last bit. Applying the induction hypothesis therefore gives
+\[
+  E_1(\mathcal W)
+  \le E_1(U_0)+E_1(I_0)+\lvert I_0\rvert
+  \le d\lvert U_0\rvert+(d-1)\lvert I_0\rvert+\lvert I_0\rvert
+  =d\lvert\mathcal W\rvert .
+\]
+More generally, if each row of $\mathcal W$ carries a positive integer
+multiplicity and each unit edge is weighted by the smaller of its two endpoint
+multiplicities, then applying \eqref{eq:unit} to every positive integer
+superlevel set (the rows of multiplicity at least $t$, for $t=1,2,\ldots$) and
+summing over $t$ bounds the total unit-edge weight by $d$ times the total
+multiplicity.
+
+Now draw $s=4d\,2^j$ coordinates from $\{1,\ldots,m\}$ independently and
+uniformly with replacement, project every row of $\mathcal V$ onto this
+sequence of $s$ coordinates, and merge identical projected rows while recording
+their multiplicities. Repeating coordinates cannot increase the VC dimension
+(two copies of the same coordinate cannot be shattered simultaneously), so the
+weighted superlevel bound implies that the total unit-edge weight of the
+projected multiset is always at most $dN$.
+
+On the other hand, condition on the first $s-1$ drawn positions (or any $s-1$
+positions), which partition $\mathcal V$ into $Z$ classes of identical
+projections. Consider one class of size $b$, and suppose the remaining drawn
+coordinate splits it into parts of sizes $a$ and $b-a$. Its unit-edge weight
+along that coordinate is $\min(a,b-a)\ge a(b-a)/b$, an inequality that holds
+even when one side is empty. Because every pair of distinct rows in
+$\mathcal V$ differs on strictly more than $m2^{-j}$ coordinates, each of the
+$\binom{b}{2}$ pairs in this class is separated by the remaining coordinate
+with probability at least $2^{-j}$. Since $a(b-a)$ counts the separated pairs
+in the class, the conditional expected unit-edge weight contributed by this
+class is at least $\frac{1}{b}\binom{b}{2}2^{-j}=\frac{1}{2}(b-1)2^{-j}$.
+Summing over all $Z$ classes yields $\frac{1}{2}(N-Z)2^{-j}$, and summing over
+all $s$ coordinate positions counts every unit edge of the projected multiset
+in its unique differing position. By symmetry and linearity of expectation,
+\[
+  dN\ge\frac{s2^{-j}}{2}(N-\E[Z])=2d(N-\E[Z]),
+  \qquad\text{and hence}\qquad
+  \E[Z]\ge N/2 .
+\]
+Finally, since $Z$ counts distinct binary rows of length $s-1\le s$ with VC
+dimension at most $d$, the Sauer--Shelah inequality in \eqref{eq:unit} gives
+\[
+  Z\le\sum_{i=0}^d\binom{s}{i}\le\Big(\frac{\mathrm{e}s}{d}\Big)^d ,
+\]
+because in the expansion of $(1+d/s)^s\le\mathrm{e}^d$ every power $(d/s)^i$
+with $0\le i\le d$ is at least $(d/s)^d$ (as $d/s=2^{-j}/4<1$). Substituting
+$s=4d\,2^j$ into $N\le 2\E[Z]$ yields $N\le 2(4\mathrm{e}\,2^j)^d$. For the
+normalization used in \eqref{eq:D}, observe that $2\le 2^d$ for $d\ge 1$ and
+$8\mathrm{e}<32$, whence $2(4\mathrm{e}\,2^j)^d\le 2^{(j+5)d}$.
+\end{proof}

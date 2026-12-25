@@ -1,0 +1,383 @@
+\section{The two contact degrees}\label{sec:stars}
+
+\subsection{Representations and the polynomial cases}\label{sec:star-rep}
+
+Fix a central maximal clique $Q$, $|Q|=H$. There are $b$ nonempty private
+cliques $Y_i$ of sizes $P_i$, pairwise disjoint and with no edges between
+them. Every vertex of $Y_i$ has the same neighbours $A_i\subsetneq Q$
+in the centre. Contacts may be empty or repeated. The maximal cliques are
+exactly $Q$ and the $A_i\cup Y_i$, and attaching the latter to $Q$ gives
+a clique tree. Conversely, in a star clique tree each vertex outside the
+centre occurs in just one leaf, which gives precisely this form. Deleting
+private vertices first is a perfect elimination order. To recognize a graph
+admitting such a representation with given bounds from an arbitrary input
+graph, first test chordality and enumerate its at most $n$ maximal cliques
+using the simplicial-elimination procedure of \cref{sec:peo}
+(rejecting non-chordal graphs). Then try each maximal clique as a candidate
+centre $Q$, check that each connected component of $G-Q$ is a clique whose
+vertices share a common neighbourhood in $Q$, and test the two degree
+bounds (together with equal private clique sizes $\lvert Y_i\rvert$ on that
+same candidate centre $Q$, whenever that restriction is also imposed). A single
+clique and the empty graph are immediate. These tests run
+in polynomial time, including when the bounds are part of the input.
+
+The \emph{contact graph} is bipartite between arms and centre vertices,
+with $iv$ an edge when $v\in A_i$. Write $a_i=|A_i|$. Its maximum degrees
+on the two sides are bounded by $a$ and $c$, respectively. Use a variable
+$z_v\in\{0,1\}$ for each centre vertex and $y_i\in\{0,\ldots,P_i\}$ for
+each arm. With $x=\sum_{v\in Q}z_v$, the problem is exactly
+\begin{equation}\label{eq:objective}
+ \max\left\{ C(x)+\sum_i C(y_i)+\sum_{iv:\,v\in A_i}y_i z_v:
+                                      x+\sum_i y_i=k\right\}.
+\end{equation}
+Any choice of $y_i$ private vertices realizes its contribution.
+
+In terms of local dimension, every star clique tree with $\min(a,c)\le 1$
+satisfies $d\le 1$: if $a\le 1$, every external trace at the centre or at any
+arm has size at most one (so no pair receives $11$); if $c\le 1$, the contact
+sets $A_i$ are pairwise disjoint, so external traces at $Q$ are pairwise
+disjoint (no pair can receive both $11$ and $10$), while at any arm
+$A_i\cup Y_i$ the only possible external traces are $A_i$ and $\varnothing$.
+By contrast, the graph in \cref{fig:overlap} has $(a,c)=(2,2)$ and achieves
+$d=2$: as noted in \cref{sec:intro}, the vertices $x,w,y,z$ shatter $(a,b)$ on
+$Q$, while every external trace at any bag has size at most two, preventing any
+triple from receiving $111$.
+
+If $\min(a,c)\le 1$, the contact graph is a star forest; if $\max(a,c)\le 2$,
+every connected component is a path, a cycle, or an isolated vertex. In either
+case, all terms of \eqref{eq:objective} other than $C(x)$ decompose across
+components, with each centre vertex $v$ carrying variable $s_v=z_v\in\{0,1\}$,
+unary weight $0$, and count contribution $(s_v,s_v)$ (selected centre vertices
+and total selected vertices), and each arm $i$ carrying variable
+$s_i=y_i\in\{0,\ldots,P_i\}$, unary weight $C(s_i)$, and count contribution
+$(0,s_i)$. We solve each component by dynamic programming:
+\begin{itemize}
+\item \emph{Tree components} (stars, paths, and isolated vertices). Root the
+component arbitrarily. For each node $v$ and each feasible value $s$ of its
+variable, maintain a table $\trans_v[s](x',m')$ recording the maximum sum of
+unary weights and incidence products inside the subtree of $v$ when $v$ takes
+value $s$, using $x'$ selected centre vertices and $m'$ selected vertices in
+total. Initialize $\trans_v[s]$ to $0$ at $(s,s)$ if $v$ is a centre vertex, or
+to $C(s)$ at $(0,s)$ if $v$ is an arm (and $-\infty$ elsewhere). For each child
+$w$ of $v$, form
+\[
+  \mathsf{M}_w[s](x'',m'')=\max_t\big(\trans_w[t](x'',m'')+st\big)
+\]
+over all feasible values $t$ of $w$, and replace $\trans_v[s]$ by the
+two-dimensional max-plus convolution $\trans_v[s]*\mathsf{M}_w[s]$. At the root
+$r$, set $\mathsf{R}_{\mathrm{comp}}(x',m')=\max_s \trans_r[s](x',m')$. Each
+unary weight and each tree edge product is counted exactly once.
+\item \emph{Cycle components} (which are even cycles of length at least four,
+since the contact graph is simple and bipartite). Pick one node $r$ of the
+cycle and branch over all feasible values $s_0$ of its variable. Deleting $r$
+leaves a path between its two distinct neighbours $u_1$ and $u_2$: add the
+fixed edge products $s_0 s_{u_1}$ and $s_0 s_{u_2}$ to the initial unary
+weights at $u_1$ and $u_2$, solve the remaining path by the tree recurrence
+above, shift the resulting count pairs by $r$'s own contribution ($(s_0,s_0)$
+or $(0,s_0)$) while adding $r$'s unary weight ($0$ or $C(s_0)$), and maximize
+pointwise over $s_0$.
+\end{itemize}
+Finally, convolve the component tables $\mathsf{R}_{\mathrm{comp}}$ sequentially
+in both count coordinates and, at total budget $m'=k$, maximize over $x$ after
+adding $C(x)$. The subtree interpretation proves correctness inductively. All
+variable and count ranges have size at most $n+1$, and each transition touches
+a constant number of indices, giving polynomial time and space. Backtracking
+recovers the selected centre vertices and the private counts.
+
+\subsection{Equal arms and minimum union}\label{sec:union}
+
+Call arm $i$ active if $y_i>0$. If an active arm lacks a selected contact,
+replace one of its selected private vertices by that contact. Every
+remaining selected neighbour of the removed vertex is adjacent to the
+new one. The score cannot decrease, and $x$ strictly increases. After
+at most $H$ steps every active arm has all its contacts selected. The
+score then equals $C(x)+\sum_i(C(y_i)+a_i y_i)$. This normalization
+works for \emph{every} feasible set.
+
+\begin{lemma}[Minimum union]\label[lemma]{lem:union}
+Suppose $P_i=P\ge2H$, $H>0$, and $a_i=a$ for all arms. For integers
+$1\le r\le b$, $0\le t\le H$, set
+\[
+ k=rP+t,\qquad
+ W=r(C(P)+aP)+C(t),\qquad
+ \mu_r=\min_{J\subseteq[b],\,|J|=r}\left|\bigcup_{i\in J}A_i\right|.
+\]
+Then
+\begin{equation}\label{eq:union}
+ \opt=W-(\mu_r-t)_+(P-\mu_r+a),\qquad
+                  \opt\ge W\ \Longleftrightarrow\ \mu_r\le t .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Normalize a feasible solution. For two partially filled arms with counts
+$0<y\le z<P$ move one vertex from the smaller count to the larger.
+This opens no new arm. The contact score is unchanged and the internal
+score increases by $z-y+1$. Repeating leaves at most one partial arm.
+
+If $x<t$, there are $r$ full arms and a partial arm with $t-x$ vertices.
+Thus $\mu_r\le x<t$ and $x\ge a$. The difference between $W$ and the
+score is
+\[
+              C(t)-C(x)-C(t-x)-a(t-x)=(x-a)(t-x)\ge0 .
+\]
+This case can occur only if the extra arm exists. If $x\ge t$, there
+are exactly $r$ active arms, the last with $P+t-x\in(0,P]$ vertices.
+Here $x\ge\mu_r$ and the difference is
+\[
+      C(P)-C(P+t-x)+C(t)-C(x)+a(x-t)=(x-t)(P-x+a).
+\]
+The difference is nondecreasing on $[t,H]$, as its increment from
+$x$ to $x'>x$ equals $(x'-x)(P+t+a-x'-x)\ge0$. Take the $r$ arms
+attaining $\mu_r$, select their union and complete the centre to
+$x=\max\{t,\mu_r\}$. Fill $r-1$ arms and put $P+t-x$ vertices in the
+last. This realizes the stated optimum in both cases. The factor
+$P-\mu_r+a$ is positive, proving the decision equivalence.
+\end{proof}
+
+The restriction $t\ge0$ is used in this proof. For comparison with the
+classical construction \cite[Theorem~3.5]{CP83}, its capacity is $P=H$
+and its contact size is two. When $t>0$, the last arm in the second
+case still contains a positive number of vertices, and the displayed
+difference is strictly positive for $x>t$. The decision equivalence
+therefore still holds there without the monotonicity argument for the
+exact value. We use $P=2H$ in both reductions below.
+
+\subsection{A common source problem}
+
+We use \textsc{Restricted-Min-Bisection} as stated by Jel\'{\i}nek,
+Jel\'{\i}nkov\'a and Kratochv\'{\i}l \cite[Section~2, before Lemma~1]{JJK26}.
+Given a connected simple triangle-free cubic graph $F$ on $2s$ vertices
+and an integer $B_{\rm cut}$, it is NP-complete to decide whether some
+$s$-set has at most $B_{\rm cut}$ edges to its complement. For an
+independent derivation from unweighted \textsc{Max-Cut}, see
+\cref{app:cubic}. We only use simplicity, connectivity and cubicity.
+
+There are $3s$ edges. Every $s$-set $X$ satisfies
+$|\bd_F X|=3s-2e_F(X)$, so the question is equivalent to
+\begin{equation}\label{eq:cubic}
+       \exists X\subseteq V(F),\quad |X|=s,\quad e_F(X)\ge\ell,
+        \qquad \ell=\left\lceil(3s-B_{\rm cut})/2\right\rceil .
+\end{equation}
+If $\ell\le0$ the answer is yes. If $\ell>\lfloor3s/2\rfloor$ it is no.
+In either reduction send such inputs to the corresponding fixed output
+constructed from $K_{3,3}$ with $\ell=1$ or $\ell=4$, respectively.
+Three vertices there can span two edges but never four. We may assume
+$1\le\ell\le\lfloor3s/2\rfloor$.
+
+\subsection{Two contacts per arm, three arms per centre vertex}
+
+Make the $2s$ source vertices a clique and assign one arm to each source
+edge, with the two endpoints as its contacts. This is the private-clique
+construction of Corneil and Perl with a cubic source and changed capacity.
+Here
+\[
+       H=2s,\qquad b=3s,\qquad P=2H,\qquad r=\ell,\qquad t=s .
+\]
+Each centre vertex occurs in three arms. An $s$-set spanning at least
+$\ell$ edges contains the union of the contacts of $\ell$ arms. Conversely,
+if that union has size at most $s$, padding it to an $s$-set preserves
+all $\ell$ edges. Thus \eqref{eq:cubic} is equivalent to $\mu_r\le t$.
+Use $k,W$ from \cref{lem:union} as budget and threshold.
+
+\subsection{Three contacts per arm, two arms per centre vertex}
+
+Form the vertex--edge incidence graph $J$ of $F$, with source vertices
+on the left and source edges on the right. This intermediate graph
+lets us reverse the degree restrictions. We claim
+\begin{equation}\label{eq:incidence}
+ \eqref{eq:cubic}\quad\Longleftrightarrow\quad
+           \exists T'\subseteq V(J),\quad |T'|=s+\ell,\quad e_J(T')\ge2\ell .
+\end{equation}
+In the forward direction take the $s$ vertices and $\ell$ of their
+internal edges. Conversely let $S_0$ be the selected left vertices and
+let $p_0,q_0$ be the two selected counts. A right vertex has degree two,
+and its second selected incidence requires an edge internal to $S_0$.
+Thus
+\[
+           2\ell\le e_J(T')\le\min\{2q_0,\ q_0+e_F(S_0)\}.
+\]
+In particular $q_0\ge\ell$ and $p_0\le s$. Also $p_0>0$ because
+$2\ell>0$. We have $e_F(S_0)\ge\ell-(s-p_0)$. Since $F$ is connected,
+a nonempty proper set can always be extended by a vertex adjacent to
+it. Repeat until its size is $s$, gaining at least $s-p_0$ edges. This
+proves \eqref{eq:incidence}.
+
+Now give each vertex of $J$ an arm. For every edge of $J$ make one centre
+vertex shared by the two incident arms. Each left arm has three contacts.
+Add one distinct centre vertex to the contact set of each right arm,
+giving it three as well. There are $6s$ shared and $3s$ private-to-one-arm
+centre vertices. Set
+\[
+     H=9s,\qquad b=5s,\qquad P=2H,\qquad
+     r=s+\ell,\qquad t=3r-2\ell=3s+\ell .
+\]
+These satisfy $1\le r\le b$ and $0\le t\le H$. For $r$ arms indexed by
+$T'$, their contact union has size $3r-e_J(T')$, since precisely the
+internal incidences are counted twice. By \cref{lem:union}, achieving
+$W$ at budget $k=rP+t$ is equivalent in both directions to
+\eqref{eq:incidence} and hence to the bisection decision.
+
+For this second construction take a host star with one leaf per arm.
+Orient the left spokes toward the centre and the right spokes away from
+it. Each shared centre vertex is represented by the directed path from
+its left leaf through the centre to its right leaf. A supplementary
+centre vertex uses the arc to its right leaf. Private vertices use
+singleton paths at their leaf. Repetitions are allowed. Intersection at
+a \emph{host vertex} gives exactly the centre clique, all private cliques,
+and the prescribed contacts. This is a directed path model on a mixed
+orientation \cite{BalzottiPaths}. The construction makes no assertion
+of hardness for paths directed away from a common root or for intervals.
+
+\subsection{Verifying the parameters and the decision problems}
+
+In both constructions $A_i\subsetneq Q$, $P>0$, and the listed bags
+are all maximal. At the centre each vertex belongs to at most three
+distinct external traces. Shattering three coordinates would require
+four distinct traces containing any one of them. At a leaf $A_i\cup Y_i$,
+vertices of $Q\setminus A_i$ give the trace $A_i$ and vertices of another
+arm give $A_i\cap A_j$. This intersection has size at most one in both
+constructions by simplicity of the respective source graph. No three
+coordinates can be shattered there either.
+
+In the first construction take the endpoints of a source edge. The
+edge and another edge at each endpoint give $11,10,01$. At most five
+edges meet either endpoint and $3s>5$, so an edge avoiding both gives
+$00$. In the second construction take the two shared contacts of a right
+arm. That arm, the two distinct left endpoint arms and another right arm
+give the four patterns. Hence $d=2$ in each case.
+
+At every bag there are at most $b$ distinct traces, of diameter at most
+$2a$, and the bag size is at least $H$. The two parameter choices satisfy
+$2ab\le32H$. If a net has at least two rows then
+$H2^{-j}<2a$, giving $|\net_{L,j}|\le b\le32H/(2a)<2^{j+5}$.
+Smaller nets automatically meet this bound. The four patterns above force at least two
+distinct traces into the last centre net. Thus $D=1$ for \emph{every} input order.
+
+Both graphs have $H+bP=O(s^2)$ vertices, with polynomial-size explicit
+edge lists, path data when applicable, and integer thresholds of
+polynomial bit length. A list of $k$ distinct vertices certifies the score. Membership of an
+arbitrary input in each restricted class is recognizable in
+polynomial time: first test chordality and enumerate the at most $n$
+maximal cliques via the elimination procedure of \cref{sec:peo},
+then verify the star bounds (and, when imposed, equal private clique sizes on
+the same candidate centre $Q$) by \cref{sec:star-rep}, $d=2$ by checking pairs
+and triples in each maximal clique, and $D=1$ for the given input ordering
+directly from the greedy nets (our reduced instances in fact satisfy $D=1$
+under every input ordering). When a directed path model on an oriented star is
+supplied as in \cref{thm:boundary}, one verifies in polynomial time that the
+host is an oriented star, that each vertex is assigned a valid nonempty
+directed path (possibly a singleton, with repetitions allowed), and that
+pairwise host-vertex intersection reproduces $E(G)$.
+This proves NP-completeness on the stated restrictions and finishes
+\cref{thm:boundary}. Every pair of upper bounds left over from the easy
+cases dominates $(2,3)$ or $(3,2)$ coordinatewise. Thus the two
+reductions give the entire hard side of the contact classification.
+
+\subsection{A faster scheme for bounded centre degree}\label{sec:fast}
+
+Given only the input graph and bounds $(a,c)$, first find a qualifying star
+representation by \cref{sec:star-rep}. Call arm $i$ \emph{heavy} if
+$4u a_i>H$, and \emph{light} otherwise. Because $\sum_i a_i\le cH$, the number
+$L_u$ of heavy arms satisfies $L_u\le 4u\sum_i a_i/H\le 4uc$. If $k\le H$, any
+$k$-subset of the centre clique $Q$ is optimal. For $k>H$, we generate two
+families of candidates:
+\begin{enumerate}
+\item Force the entire centre ($x=H$), convolve the arm curves
+$y\mapsto C(y)+a_i y$ over $0\le y\le P_i$ at total budget $k-H$, and add
+$C(H)$.
+\item Enumerate every subset $J$ of the heavy arms as the active heavy arms,
+and set $W_J=\bigcup_{i\in J}A_i$. Assign each active heavy arm $i\in J$ the
+curve $y\mapsto C(y)+a_i y$ on $1\le y\le P_i$, restrict every other heavy arm
+to $y=0$, and assign each light arm the proxy curve $y\mapsto C(y)$ on
+$0\le y\le P_i$ (ignoring its contact edges). Convolve these arm curves. For
+every $\lvert W_J\rvert\le x\le\min(k,H)$, evaluate the convolved entry at
+total $k-x$ plus $C(x)$ (skipping infeasible entries), select $W_J$ together
+with any further centre vertices to reach size $x$, and recover the private
+counts.
+\end{enumerate}
+Among all generated candidates, return one with maximum true induced score in
+$G$. Every proxy value is a lower bound on the true score of the corresponding
+vertex set.
+
+To verify the approximation ratio, choose an optimal solution maximizing the
+number $x$ of selected centre vertices; by the normalization of
+\cref{sec:union}, every active arm has all of its contacts selected, so
+$a_i\le x$ for every active arm $i$. If $x=H$, the first candidate already
+achieves $\opt$. Otherwise set $\Delta=H-x>0$. We first note that every active
+arm has private count $y>\Delta$: if instead $y\le\Delta$, replacing those $y$
+private vertices by $y$ missing centre vertices would lose $C(y)+a_i y$ edges
+while gaining at least $C(y)+xy\ge C(y)+a_i y$ edges (since $a_i\le x$),
+contradicting the maximality of $x$. Next, removing $\Delta$ private vertices
+from an active arm $i$ and adding all $\Delta$ missing centre vertices
+completes the centre without disturbing any other active arm (all of whose
+contacts are already selected). The old score minus the new score equals
+\[
+  C(y)-C(y-\Delta)+a_i\Delta-C(H)+C(x)
+  =\Delta(y+a_i-H)>0 ,
+\]
+where strictness again follows from the maximality of $x$. By integrality,
+$y-1\ge H-a_i$. Consequently, for every light active arm $i$ (trivially when
+$a_i=0$, and using $4u a_i\le H$ together with $C(y)=y(y-1)/2\ge y(H-a_i)/2$
+otherwise),
+\[
+  a_i y\le\frac{2a_i}{H-a_i}C(y)
+       \le\frac{2}{4u-1}C(y)\le\frac{1}{u}C(y).
+\]
+Because the private edge sets of distinct arms are pairwise disjoint, the
+branch guessing the active heavy arms of this optimum discards at most
+$\opt/u$ light-arm contact edges. Maximizing the proxy and rescoring in $G$
+therefore achieves \eqref{eq:guarantee}.
+
+The running time is $2^{L_u}(n+2)^{O(1)}$ bit operations for the graph
+computation. For long precisions, compute $\min\{u,n^2+1\}$ by capped binary
+search as in \cref{sec:decomposition}; at the cap $u\ge n^2+1$, the additive
+error is strictly less than one, so integrality makes the returned solution
+exact. For either minimal hard pair $(2,3)$ or $(3,2)$, the centre degree $c$
+is constant, yielding graph time $2^{O(u)}(n+2)^{O(1)}$. Conversely, for
+$k\ge 2$, taking $\eps=1/(1+C(k))$ forces any $(1-\eps)$-approximation to be
+exact by integrality, so an FPTAS would yield a polynomial-time algorithm for
+an NP-complete decision problem. This completes the proof of
+\cref{thm:degrees}.
+
+\begin{corollary}[Symmetric contact-degree bound]\label[corollary]{cor:min-ac}
+On any graph admitting a star clique tree with contact-degree bounds $(a,c)$,
+a deterministic algorithm given only the graph, budget $k$, and precision
+$\eps$ returns a $k$-subset satisfying \eqref{eq:guarantee} in graph time
+$2^{O(u\min\{a,c\})}(n+2)^{O(1)}$ bit operations (plus $\costeps$ bit
+operations for precision preprocessing).
+\end{corollary}
+\begin{proof}
+Using the recognition scan of \cref{sec:star-rep}, try every maximal clique as
+a candidate centre and choose a valid star representation minimizing
+$\min\{a_Q,c_Q\}$, where $a_Q=\max_i\lvert A_i\rvert$ and
+$c_Q=\max_{v\in Q}\lvert\{i:v\in A_i\}\rvert$ (with empty maxima equal to
+zero); these actual bounds satisfy $\min\{a_Q,c_Q\}\le\min\{a,c\}$. Disposing
+of empty graphs, single cliques, $k\le H$, and $\min\{a_Q,c_Q\}\le 1$ exactly
+(the last by \cref{sec:star-rep}), we assume $H>0$, $k>H$, and
+$\min\{a_Q,c_Q\}\ge 2$. Compute $\tilde u=\min\{u,n^2+1\}$ by capped binary
+search as above; since $\opt<n^2$, retaining $(1-1/\tilde u)\opt$ satisfies
+\eqref{eq:guarantee} (and is exact when $\tilde u=n^2+1$).
+
+If $c_Q<a_Q$, run the heavy-arm scheme of \cref{sec:fast} on this
+representation with parameter $\tilde u$, which runs in
+$2^{4\tilde u c_Q}(n+2)^{O(1)}$ graph time.
+Otherwise ($a_Q\le c_Q$), distinguish two cases:
+\begin{itemize}
+\item If $H\le 4\tilde u a_Q$, enumerate every subset $X\subseteq Q$. For each
+$X$, convolve the exact arm curves $y\mapsto C(y)+y\lvert X\cap A_i\rvert$ over
+$0\le y\le P_i$ to total budget $k-\lvert X\rvert$, add $C(\lvert X\rvert)$
+(skipping infeasible totals), and return a best feasible $k$-subset. By
+\eqref{eq:objective} this solves the instance exactly in
+$2^H(n+2)^{O(1)}\le 2^{4\tilde u a_Q}(n+2)^{O(1)}$ graph time.
+\item If $H>4\tilde u a_Q$, then $4\tilde u a_i\le 4\tilde u a_Q<H$ for every
+arm $i$, so there are no heavy arms ($L_{\tilde u}=0$). Running the scheme of
+\cref{sec:fast} on this representation with $\tilde u$ evaluates only the
+full-centre candidate and the empty heavy-arm branch ($J=\varnothing$) in
+polynomial time. Because the
+approximation proof of \cref{sec:fast} relies only on the light-arm bound
+$4\tilde u a_i\le H$ and never invokes $c_Q$, the returned $k$-subset achieves
+$(1-1/\tilde u)\opt\ge(1-1/u)\opt$.
+\end{itemize}
+In every case the graph time is
+$2^{4\tilde u\min\{a_Q,c_Q\}}(n+2)^{O(1)}=2^{O(u\min\{a,c\})}(n+2)^{O(1)}$.
+\end{proof}

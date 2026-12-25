@@ -1,0 +1,235 @@
+\section{Separating the choices}\label{sec:decomposition}
+
+\subsection{Getting the scale right}
+
+We begin by disposing of the degenerate and high-precision regimes so that
+the main algorithm can assume a clean numerical scale. Whenever $k\le 1$ or
+$k=n$, or when $G$ is edgeless, every feasible $k$-subset is optimal, which covers
+the empty graph as well as every instance with $\opt=0$. If $k\le\omega$, we
+simply return any $k$-subset of a maximum clique. From now on we may therefore
+assume that $k>\omega\ge 2$. Next, we compute $\min(n,u)$ by binary search,
+comparing $q$ against integer multiples of $p$ in the range $\{1,\ldots,n\}$.
+This requires $O(\log(n+2))$ comparisons, and multiplying $p$ by an integer of
+$O(\log(n+2))$ bits with schoolbook multiplication takes $O(B_\eps\log(n+2))$
+bit operations per comparison, for a total of $\costeps$ bit operations.
+Performing each multiplication explicitly uses $O(B_\eps+\log(n+2))$ bits of
+auxiliary working space during precision preprocessing, which is released once
+$\min(n,u)$ has been computed. If
+$u\ge n$, or if the resulting scale $U$ from \eqref{eq:Pi} satisfies $U\ge n$,
+we brute-force all $k$-subsets of $V$ and return one of maximum score. Since
+$U<2^{31}u$, we have $n<2^{31}u$ in this case, so exhaustive enumeration takes
+at most $2^{O(u)}(n+2)^{O(1)}$ bit operations. Throughout the remainder of the
+proof, we assume that $U<n$.
+
+A major obstacle to charging approximation errors against $\opt$ is that a
+single maximal clique may be vastly larger than the average degree of an
+optimal solution. To cap bag sizes at a scale comparable to $\opt/k$, the outer
+algorithm tries every integer guess $g\in\{1,\ldots,C(k)\}$ for $\opt$. In the
+branch for a given guess $g$, we define the bag-size threshold $M$ and the set
+$F$ of \emph{frozen} vertices by
+\begin{equation}\label{eq:freeze}
+  M=\min\{\omega,\,1+\lfloor 4g/k\rfloor\},\qquad
+  F=\bigcup_{v\colon \lvert L_v\rvert>M} L_v .
+\end{equation}
+All vertices outside $F$ are called \emph{free}. If $\lvert F\rvert>k$, we
+reject the branch. By construction, every bag that contains even a single free
+vertex has size at most $M$, while \cref{lem:freeze} below ensures that in the
+correct branch $g=\opt$ no optimum can omit any frozen vertex and that, when
+$M\ge 2$, $kM$ stays within a constant factor of $\opt$.
+
+\begin{lemma}[Freezing]\label[lemma]{lem:freeze}
+For $g=\opt$, every optimal solution contains $F$. If $M=1$, completing $F$
+arbitrarily to size $k$ is optimal in this branch. If $M\ge 2$, then
+$kM\le 8\opt$.
+\end{lemma}
+\begin{proof}
+Consider any maximal clique of size $a>M$. Because $a\le\omega$, the definition
+\eqref{eq:freeze} forces $M=1+\lfloor 4\opt/k\rfloor<a$, and hence
+$4\opt<k(a-1)$. On the other hand, padding this clique to $k$ vertices shows
+that $\opt\ge C(a)=a(a-1)/2$. Comparing the two inequalities (with $a-1\ge 1$)
+gives $2a<k$.
+
+Suppose for contradiction that some optimum contains only $c<a$ vertices of
+this clique. Delete $a-c$ vertices chosen uniformly at random from the $k-c$
+selected vertices outside the clique, and insert the $a-c$ missing clique
+vertices. Each of the $\opt$ edges of the optimum has at most two endpoints
+outside the clique, so by a union bound over its endpoints the expected number
+of deleted edges is at most $2(a-c)\opt/(k-c)$. Meanwhile, the insertion adds
+at least $C(a)-C(c)=(a-c)(a+c-1)/2$ new edges inside the clique. Because
+$4\opt<k(a-1)$ and $a+c\le 2a-1<k$, we obtain
+\[
+  (a+c-1)(k-c)-k(a-1)=c(k-a-c+1)\ge 0,
+\]
+so the expected net gain is strictly positive, contradicting optimality. Thus
+every optimum contains $F$. When $M=1$, every bag of size at least two is
+frozen, so all endpoints of edges belong to $F$ and any completion to $k$
+vertices is optimal. When $M\ge 2$, we have $k(M-1)\le 4\opt$ and
+$M\le 2(M-1)$, which yields $kM\le 8\opt$.
+\end{proof}
+
+Whenever $M=1$, the algorithm submits an arbitrary completion of $F$ to $k$
+vertices and proceeds to the next guess. From now on we therefore assume that
+$M\ge 2$. We first set up a common clique-tree decomposition that is used for
+every guess; any statement comparing solution values against $\opt$ refers to
+the correct branch $g=\opt$.
+
+\subsection{Two boundary bags}
+
+A \emph{cluster} $K$ is a connected nonempty set of nodes of the clique tree
+$T$. Its \emph{boundary} $\bd K$ is the set of tree nodes outside $K$ that are
+adjacent to $K$ in $T$. Our recursion maintains only clusters satisfying
+$\lvert\bd K\rvert\le 2$, which keeps the interface between a subproblem and
+the rest of the graph confined to at most two maximal cliques. Write
+\[
+  L(\bd K)=\bigcup_{v\in\bd K} L_v,\qquad
+  I(K)=\{x\notin F\mid T_x\subseteq K\}.
+\]
+A free vertex appearing in $K$ belongs to the \emph{internal} set $I(K)$ if and
+only if it is absent from $L(\bd K)$. Moreover, any vertex outside $I(K)$ that
+is adjacent to an internal vertex must either be frozen or appear in
+$L(\bd K)$, because tracing the tree path from a shared bag in $K$ to an
+occurrence outside $K$ must pass through $\bd K$.
+
+To track frozen vertices alongside free budgets during balanced splitting, we
+place one permanent \emph{token} for each frozen vertex $x\in F$ in a single
+arbitrary bag containing $x$, and let $f(K)$ denote the number of tokens stored
+in $K$. A subproblem on a cluster $K$ carries a \emph{nominal} free budget
+$0\le b\le\lvert I(K)\rvert$ and a \emph{mass} $B=b+f(K)$. The root subproblem
+on $T$ has free budget $k-\lvert F\rvert$ and mass $k$; tokens never consume
+free budget. Given a \emph{pivot} node $v\in K$, set $Q=I(K)\cap L_v$, and let
+the connected components $K_i$ of $K-v$ be the \emph{children} of $K$. Because
+any vertex subtree $T_x\subseteq K$ that avoids $v$ lies entirely inside a
+single component of $K-v$, the internal vertices partition cleanly as
+\[
+  I(K)=Q\ \dot\cup\ \mathop{\dot\bigcup}_i I(K_i),
+\]
+and vertices internal to distinct children are nonadjacent. Consequently, for
+any selected exterior $E$ disjoint from $I(K)$, any pivot choice
+$A\subseteq Q$, and any child sets $S_i\subseteq I(K_i)$, the score decomposes
+by the exact identity
+\begin{equation}\label{eq:score}
+  \Phi\Big(A\cup\bigcup_i S_i;E\Big)
+  = C(\lvert A\rvert)+e(A,E)+\sum_i\Phi(S_i;E\cup A).
+\end{equation}
+Under this accounting, every edge between the pivot and a child is counted at
+the child. At the root, the exterior is $F$ and the constant term $e(F)$ is
+added once at the end. We explicitly permit a pivot with $Q=\varnothing$.
+
+At a pivot $v\in K$, an allocation specifies a nominal pivot count
+$0\le t\le\min\{\lvert Q\rvert,b\}$ together with child budgets $b_i$ within
+their capacities $0\le b_i\le\lvert I(K_i)\rvert$ satisfying
+$\sum_i b_i=b-t$. The resulting child masses $B_i=b_i+f(K_i)$ sum to at most
+$B$ (with any drop coming from $t$ and from frozen tokens residing at $v$). We
+enforce two balance rules:
+\begin{enumerate}
+\item If $\lvert\bd K\rvert\le 1$, require $B_i\le B/2$ for every child $K_i$.
+\item If $\lvert\bd K\rvert=2$, require the pivot $v$ to lie on the path in $K$
+connecting the two attachment nodes of $\bd K$, and require $B_i\le B/2$ for
+every child $K_i$ that remains adjacent to an old boundary node. Every other
+child need only satisfy $B_i\le B$.
+\end{enumerate}
+
+\begin{lemma}[Balance]\label[lemma]{lem:balance}
+Every prescribed internal $b$-set admits a pivot $v\in K$ and an allocation
+obeying the balance rules, with $t$ equal to its actual count in $Q$. Each
+child has the new boundary node $v$ and at most one old boundary node. Along
+any root-to-leaf recursion path, the mass at least halves every two steps, and
+the sum of masses over any antichain of the recursion tree is at most $k$.
+\end{lemma}
+\begin{proof}
+Assign each frozen token in $K$ weight one at its designated bag, and place one
+additional unit of weight in an arbitrary bag of $K$ containing each of the $b$
+prescribed vertices. The total weight on $K$ is $B$. A weighted centroid
+$w\in K$ leaves weight at most $B/2$ in every component of $K-w$: to find one,
+start at any node (which already suffices if $B=0$) and repeatedly step into a
+component of weight strictly greater than $B/2$; no edge can be crossed in both
+directions, so this walk terminates at a centroid $w$.
+
+If $\lvert\bd K\rvert\le 1$, set $v=w$. If $\lvert\bd K\rvert=2$, let $P$ be
+the unique path in $K$ joining the two attachment nodes of $\bd K$ (possibly a
+single node), and let $v$ be the projection of $w$ onto $P$. If $w=v$, the
+centroid property already bounds every component of $K-v$ by $B/2$. If
+$w\ne v$, then any child $K_i$ retaining an old boundary node contains an
+endpoint of $P$ distinct from $v$; since the unique path from $w$ to that
+endpoint passes through $v$, the entire component $K_i$ lies inside the single
+component of $K-w$ containing $v$ and therefore has weight at most $B/2$.
+Finally, removing the units belonging to pivot vertices in $Q$ (even those
+placed in bags other than $v$) can only decrease each child's mass, so the
+induced counts obey the balance rules.
+
+Because $v$ lies on $P$, deleting $v$ separates the two old boundary nodes, so
+no child retains both and every child has $\lvert\bd K_i\rvert\le 2$. Moreover,
+any child whose mass exceeds $B/2$ can arise only under Rule~2 and cannot be
+adjacent to an old boundary node; it therefore has only the single boundary
+node $v$, so every one of its own children has mass at most half of its mass
+by Rule~1. For all other children, mass already halves at the current step and
+cannot increase at the next step. Thus mass at least halves every two steps
+along every path. Finally, summing the inequality $\sum_i B_i\le B$ down the
+recursion tree bounds the total mass of any antichain by the root mass $k$.
+\end{proof}
+
+\subsection{Expansion and its cost}\label{sec:high}
+
+We call a recursion node \emph{high} if its mass satisfies $B>UM$. At a high
+pivot, we bypass any ranking decision and select \emph{all} of $Q$, while still
+passing the nominal child budgets $b_i$ summing to $b-t$ down the tree. This
+adds $\lvert Q\rvert-t$ \emph{excess} vertices at the pivot. At all lower nodes
+($B\le UM$), we select the exact prescribed count, and at any node with an
+empty ($b=0$) or full ($b=\lvert I(K)\rvert$) budget we may terminate
+immediately with the unique feasible subset and zero excess.
+
+Handling high nodes by full selection has two decisive advantages. First,
+because mass is nonincreasing down the tree, every ancestor pivot of a high
+node is itself high; hence all free vertices in the boundary bags of any high
+node---and of any cluster immediately below the high range---have already been
+selected, so its exterior is completely determined as $F\cup L(\bd K)$. Second,
+as we show next, the total excess across all high nodes is tiny compared to
+$k$, allowing us to trim it away at the very end. In view of \cref{lem:freeze},
+we define our global additive error unit
+\[
+  \Lambda=kM/U,
+\]
+which satisfies $\Lambda\le 8\opt/U$ in the correct branch whenever $M\ge 2$.
+
+\begin{lemma}[Expansion]\label[lemma]{lem:excess}
+Every high-node allocation obeying the balance rules incurs total excess
+$h\le 4k/U$. In the correct branch $g=\opt$, every $(k+h)$-subset of $V$ with
+$0\le h\le 4k/U$ induces at most $\opt+8\Lambda$ edges.
+\end{lemma}
+\begin{proof}
+For each integer $r\ge 0$, consider all high nodes whose mass lies in the
+dyadic interval $(2^r UM,2^{r+1}UM]$. Because mass at least halves every two
+steps along any path (\cref{lem:balance}), no two nodes in this interval of the
+same depth parity can be ancestor and descendant; they therefore form at most
+two antichains. By \cref{lem:balance}, the masses in each antichain sum to at
+most $k$, so there are at most $2k/(2^r UM)$ nodes in the $r$-th interval.
+Summing over all $r\ge 0$ yields at most $4k/(UM)$ high nodes in total, and
+since every bag with a free vertex satisfies $\lvert Q\rvert\le M$, the total
+excess is $h\le 4k/U$.
+
+To bound the score of an arbitrary $(k+h)$-set, distinguish two cases. If
+$M=\omega$, every induced subgraph is chordal with clique number at most $M$,
+so iteratively deleting a simplicial vertex removes at most $M-1$ edges per
+step; after $h$ deletions we obtain a $k$-set, showing that the original score
+is at most $\opt+h(M-1)\le\opt+hM\le\opt+4\Lambda$. If instead $M<\omega$,
+then \eqref{eq:freeze} gives $M=1+\lfloor 4\opt/k\rfloor$ and hence
+$4\opt<kM$. Choosing a uniform random $k$-subset of the $(k+h)$-set preserves
+each edge with probability $C(k)/C(k+h)$, so the original score is at most
+\[
+  \opt\,\frac{C(k+h)}{C(k)}
+  =\opt\left(1+\frac{h(2k+h-1)}{k(k-1)}\right)
+  \le \opt(1+6h/k)\le\opt+6\Lambda,
+\]
+where the first inequality uses $h\le 4k/U<k$ and $k\ge 2$, and the second uses
+$4\opt<kM$ together with $h\le 4k/U$. Thus the bound $\opt+8\Lambda$ holds in
+both cases. This slack will be required whenever we compare two expanded
+solutions of size $k+h$.
+\end{proof}
+
+Starting from an optimal $k$-set and applying \cref{lem:balance} repeatedly
+until every branch leaves the high range yields an expanded $(k+h)$-set of
+score at least $\opt$. The nominal choices of this particular high-level
+decomposition serve as the starting point for the comparison tree in
+\cref{sec:comparison}; the deterministic algorithm of \cref{sec:algorithm}, by
+contrast, will be free to discover a different decomposition and even a
+different excess $h\le 4k/U$.

@@ -1,0 +1,159 @@
+\section{Background and the uniform bound}\label{sec:background}
+
+\subsection{Related work}
+
+Corneil and Perl studied the decision problem under the name
+\emph{$k$-cluster} and proved hardness on chordal graphs
+\cite{CP84}. Two constructions from their technical report are especially
+relevant. Theorem~3.1 uses the vertex--edge incidence graph, and
+Theorem~3.5 makes the source vertices a clique and attaches a private
+clique to the endpoints of each edge \cite{CP83}. In the latter graph
+each contact set has size two. The centre therefore has trace dimension at
+most two, and the same holds at every leaf because its external traces
+use only its two contacts. In fact one can add a disjoint four-cycle to the
+source instance of \textsc{Clique} for target size at least three. Because a
+four-cycle is triangle-free, this preserves the answer, while for the two
+endpoints of one cycle edge the private cliques attached to that edge, its two
+incident cycle edges, and the opposite cycle edge provide outside witnesses
+for $11,10,01,00$, respectively. If there are too few source edges to support the target
+clique, use a fixed negative instance, for example the four-cycle with
+target three. Thus the classical construction already implies hardness
+at dimension two. Our results pair this observation with a polynomial
+algorithm at dimension one and impose simultaneous bounds on the two
+incidence degrees in the hard instances.
+
+For arbitrary chordal graphs, Liazi, Milis and Zissimopoulos
+\cite[Theorem~1]{lmz2008} gave a factor-three approximation, retaining at
+least one third of the optimum. The intersection-graph algorithms of
+Chen, Fleischer and Li \cite[Theorem~8 and Corollary~9]{cfl2011} also
+yield constant-factor guarantees for chordal graphs. A distinction between
+two uses of cliques is important here. In the \emph{clique graph} of
+Liazi, Milis, Pascual and Zissimopoulos \cite[Section~2]{lmpz2007},
+\emph{every} nonempty intersection of maximal cliques gives an edge.
+They obtain a PTAS for a star and a dynamic program for a tree of bounded
+maximum degree in that model \cite[Theorems~1 and~2]{lmpz2007}.
+For a star with that centre, the leaf bags are pairwise disjoint and
+each meets the centre. In terms of our representation this requires
+$c\le1$ and nonempty contacts. The clique graph in \cref{fig:overlap}
+contains a triangle even though the displayed clique tree is a star.
+
+Nonner \cite{nonner2016} gave a PTAS on interval graphs. Alimi, M\"omke,
+Popa and Ruderer \cite[Theorems~3(b,c) and~6]{alimietal2026} give a
+deterministic interval-graph scheme with $(n+1)^{O(1/\eps)}$ arithmetic
+operations on numbers of polynomial bit length. Their objectives include
+nonnegative linear combinations of clique counts with input coefficients.
+For the edge objective, an at-most-$k$ solution can be padded to exactly
+$k$ without loss. Here we study the edge objective on general chordal
+graphs and obtain a polynomial degree independent of the precision under
+a local restriction that includes all path graphs. Our methods rely
+structurally on the unweighted edge objective: inside any clique separator
+$Q$, every $t$-subset induces the identical internal score
+$C(t)=\binom{t}{2}$, which turns pivot selection into a pure degree ranking
+and provides the strict convexity $C(t-r)+C(t+r)-2C(t)=r^2$ behind the
+medium-range exchange bound. Extending the scheme to weighted edges or to
+general clique-count objectives as in \cite{alimietal2026} therefore lies
+outside our scope.
+
+\subsection{Clique trees and scoring}\label{sec:peo}
+
+We rely on the classical elimination and subtree characterizations of chordal
+graphs \cite{FulkersonGross,GavrilSubtrees}; for completeness we record an
+explicit polynomial-time construction of a clique tree. Recall that a vertex is
+\emph{simplicial} if its neighbours induce a clique. Because a graph is chordal
+if and only if it admits a perfect elimination ordering, we can iteratively
+locate and delete a simplicial vertex by testing adjacency between all pairs of
+its remaining neighbours. We then reinsert the vertices in reverse order,
+maintaining a clique tree of the current induced subgraph. Starting from a
+single-vertex bag, suppose vertex $v$ is reinserted and its already present
+neighbours form a clique $J$. If $J$ is already a maximal bag of the current
+tree, we enlarge that bag to $J\cup\{v\}$; otherwise we create a new bag
+$J\cup\{v\}$ and attach it to any existing maximal bag containing $J$ (when
+$J=\varnothing$, which occurs across connected components, we attach the new
+singleton bag to any existing bag). Since an old maximal bag can lose
+maximality only when it is contained in $J$, these two cases maintain the exact
+set of maximal cliques, and in both cases the bags containing any fixed vertex
+continue to induce a connected subtree. The resulting tree has at most $n$ bags,
+and the largest bag has size equal to the clique number $\omega$.
+
+We write $T$ for this clique tree, $L_v$ for the bag at a tree node $v$, and
+$T_x$ for the subtree of bags containing a graph vertex $x$. Two distinct
+vertices are adjacent precisely when their occurrence subtrees meet, and we
+allow a tree edge whose incident bags have empty intersection. For disjoint
+vertex sets $X$ and $Y$, let $e(X,Y)$ denote the number of edges with one
+endpoint in $X$ and the other in $Y$. For a vertex $x$ and a set $Y$, write
+$d_Y(x)=\lvert N(x)\cap Y\rvert$ and $N[x]=N(x)\cup\{x\}$, and set
+$C(t)=\binom{t}{2}$. Given disjoint vertex sets $S$ and $E$, we measure the
+contribution of $S$ relative to an exterior $E$ by
+\[
+  \Phi(S;E)=e(S)+e(S,E),
+\]
+which excludes edges whose two endpoints already lie in $E$. Throughout the
+paper, every tie in an algorithmic ranking is broken by increasing vertex input
+number. Finally, for nonnegative integer budgets, the max-plus convolution of
+two tables $f$ and $g$ is defined by
+\[
+  (f*g)(b)=\max_{0\le t\le b}\big(f(t)+g(b-t)\big),
+\]
+with infeasible entries taking the value $-\infty$; when tables are indexed by
+multiple budgets, the split is taken coordinatewise. Any number of child tables
+can be combined sequentially in this way while storing the maximizing splits
+for solution recovery.
+
+\subsection{A single resolution}\label{sec:net}
+
+To compress the effect of earlier decisions onto a boundary bag, we approximate
+each bag's external trace family by a net at a single resolution. For every
+original maximal clique $L$ and every integer resolution
+$0\le j\le j_{\mathrm{end}}=\lceil\log(n+1)\rceil$, scan the outside vertices
+$z\in V\setminus L$ in input order and insert the trace $N(z)\cap L$ into
+$\net_{L,j}$ whenever its Hamming distance (the size of its symmetric
+difference) from \emph{each} previously inserted trace in $\net_{L,j}$ is
+strictly greater than $\lvert L\rvert 2^{-j}$. By construction, every trace in
+$\tr_L$ lies within Hamming distance $\lvert L\rvert 2^{-j}$ of some member of
+$\net_{L,j}$; moreover, at the finest resolution $j_{\mathrm{end}}$ we have
+$\lvert L\rvert 2^{-j_{\mathrm{end}}}<1$, so $\net_{L,j_{\mathrm{end}}}$
+contains all distinct traces of $\tr_L$. Define the packing exponent $D$ and
+the algorithm's scale parameters by
+\begin{align}
+  D&=\min\big\{a\in\mathbb Z_{\ge 0}\mid \lvert\net_{L,j}\rvert\le 2^{a(j+5)}
+     \text{ for all } L \text{ and } j\big\},\label{eq:D}\\
+  U&=2^{\lceil\log(2^{30}u)\rceil},\qquad
+  j_*=\min\{j_{\mathrm{end}},\,12\log U\},\qquad
+  \Pi=\max_L\lvert\net_{L,j_*}\rvert.\label{eq:Pi}
+\end{align}
+Because $\eps=p/q\in(0,1)$, we have $u=\lceil q/p\rceil\ge 2$, and hence $U$ is
+a power of two satisfying $U\ge 2^{31}$ and $2^{30}u\le U<2^{31}u$. The
+constant $2^{30}$ in \eqref{eq:Pi} is chosen simply to absorb the four additive
+error terms that arise later (from medium levels, small segments, boundary-mask
+transfers, and final trimming) into a single relative loss strictly below
+$1/u$. Likewise, setting the resolution to $12\log U$ guarantees that replacing
+any trace by its nearest net representative changes at most
+$\lvert L\rvert/U^{12}$ coordinates; as we will show in \cref{sec:catalogue},
+this keeps the cumulative coordinate error over as many as $2^{30}U$ tests and
+rounding steps below $M/U^3$.
+
+Both $D$ and $\Pi$ may depend on the input scanning order, whereas only $\Pi$
+depends on the precision $\eps$. Every net $\net_{L,j}$, as well as the
+exponent $D$, can be computed in polynomial time using exact integer
+comparisons for the distance thresholds (testing integers $a$ up to
+$\lceil\log(n+1)\rceil$ suffices in \eqref{eq:D}). The algorithm itself uses
+only the single net $\net_{L,j_*}$ at each maximal clique $L$.
+
+\begin{theorem}[Uniform bit bound]\label{thm:unified}
+There is a deterministic algorithm achieving \eqref{eq:guarantee} in
+\begin{equation}\label{eq:uniform}
+  \costeps+\bits
+\end{equation}
+bit operations. Apart from storing the input, the second term also bounds the
+space used for the graph computation.
+\end{theorem}
+
+Formulating the running time in terms of $\Pi$ isolates the exact role of the
+graph's local trace geometry: specifying one trace symbol from $\net_{L,j_*}$,
+together with two special symbols for the empty and full sets, costs
+$\lceil\log(\Pi+2)\rceil$ bits. Our main task in
+\cref{sec:decomposition,sec:comparison,sec:catalogue,sec:algorithm} is to prove
+\cref{thm:unified} by showing that $O(u)$ such trace symbols, paired with short
+numerical annotations, suffice to encode the \emph{entire} relevant history on
+a boundary bag. We then derive \cref{thm:approx} and the vertex-leafage bound
+from \cref{thm:unified} in \cref{sec:structure}.

@@ -1,0 +1,121 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=27mm,top=25mm,bottom=27mm,headheight=15pt,headsep=13pt]{geometry}
+\usepackage{amsmath,amsthm,mathtools}
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype,booktabs,array,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc}
+\usepackage{algpseudocode}
+\usepackage{fancyhdr}
+\usepackage{xurl}
+\usepackage[numbers,sort&compress]{natbib}
+\definecolor{ink}{HTML}{153F57}
+\definecolor{accent}{HTML}{08675F}
+\usepackage[hypertexnames=false,colorlinks=true,linkcolor=ink,citecolor=accent,urlcolor=accent,
+  pdfauthor={Zichun Zhao},pdftitle={Approximation Schemes and an Exact Tractability Boundary for Densest k-Subgraph on Chordal Graphs}]{hyperref}
+\usepackage[capitalise,nameinlink,noabbrev]{cleveref}
+\usepackage{bookmark}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\opt}{\mathrm{OPT}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\vc}{\operatorname{VCdim}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\id}{\operatorname{id}}
+\newcommand{\tr}{\mathcal R}
+\newcommand{\net}{\mathcal G}
+\newcommand{\cl}{\mathcal C}
+\newcommand{\bd}{\partial}
+\newcommand{\catl}{\mathcal D}
+\newcommand{\np}{\mathsf{NP}}
+\newcommand{\pclass}{\mathsf{P}}
+\newcommand{\dks}{\textsc{Densest $k$-Subgraph}}
+\newcommand{\costeps}{O(B_\eps\log^2(n+2))}
+\newcommand{\termcount}{2^{O(u(\log(2u)+\log(\Pi+2)))}}
+\newcommand{\bits}{\termcount(n+2)^{O(1)}}
+\newcommand{\trans}{\mathsf{T}}
+\newcommand{\algname}[1]{\textsc{#1}}
+\newcommand{\spacerule}{\par\smallskip\noindent{\color{ink}\rule{\linewidth}{0.5pt}}\par\nobreak}
+\newenvironment{program}[1]{\par\medskip\noindent\begin{minipage}{\linewidth}\small
+  \spacerule\noindent\textbf{#1}\par\smallskip\begin{algorithmic}[1]}
+  {\end{algorithmic}\spacerule\end{minipage}\par\medskip}
+\setlist{leftmargin=*,itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{1.3em}
+\setlength{\emergencystretch}{1.5em}
+\renewcommand{\bibfont}{\small}
+\setlength{\bibsep}{4pt plus 1pt}
+\urlstyle{same}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\nolinkurl{doi:#1}}}
+\setcounter{tocdepth}{1}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ink}\itshape Densest $k$-Subgraph on Chordal Graphs}
+\fancyhead[R]{\small\color{ink}\nouppercase{\leftmark}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\sectionmark}[1]{\markboth{\thesection\quad #1}{}}
+\renewcommand{\headrulewidth}{0.35pt}
+\raggedbottom
+\widowpenalty=6000
+\clubpenalty=6000
+\begin{document}
+\thispagestyle{plain}
+\pdfbookmark[1]{Title and abstract}{title}
+\begin{center}
+  {\LARGE\bfseries Approximation Schemes and an Exact Tractability\\[3pt]
+  Boundary for Densest $k$-Subgraph on Chordal Graphs\par}
+  \vspace{10pt}{\normalsize Zichun Zhao\par}
+\end{center}
+\begin{abstract}
+We give a deterministic approximation scheme for selecting exactly $k$ vertices
+of a chordal graph to maximize the number of induced edges. With
+$u=\lceil1/\eps\rceil$, it retains at least $1-1/u$ of the optimum in
+$(n+2)^{O(u)}$ time, apart from reading the precision. For a maximal clique
+$L$, consider the subsets of $L$ seen by individual vertices outside $L$.
+If the largest VC dimension of these families is $d$, the same algorithm
+runs in $2^{O((d+1)u\log(2u))}(n+2)^{O(1)}$ time. This gives an efficient
+PTAS for intersection graphs of paths in a tree. The algorithm describes
+earlier choices by their restrictions to the current separator. A sampling
+argument bounds the loss at one clique, and exchanges between disjoint
+subproblems control the sum of these losses.
+
+For $d\le1$ we give a polynomial-time exact algorithm using chains of omitted
+vertices and a laminar family within each clique. The decision problem is
+NP-complete already at $d=2$. On graphs with a star as a clique tree we
+classify all pairs of degree bounds on the incidences between the centre
+vertices and the leaves. Hardness holds in both minimal cases, $(2,3)$ and
+$(3,2)$, although each admits a $2^{O(u)}(n+2)^{O(1)}$ approximation scheme.
+\end{abstract}
+\input{sections/introduction}
+\input{sections/background}
+\input{sections/decomposition}
+\input{sections/comparison}
+\input{sections/catalogue}
+\input{sections/algorithm}
+\input{sections/structure}
+\input{sections/exact}
+\input{sections/stars}
+\input{sections/questions}
+\clearpage
+\appendix
+\input{appendices/sampling}
+\clearpage
+\input{appendices/packing}
+\clearpage
+\input{appendices/bisection}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\markboth{References}{}
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}
